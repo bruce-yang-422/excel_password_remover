@@ -53,19 +53,19 @@ MOMO 平台的檔案會自動根據檔名前綴進行子分類：
 
 **Windows 執行檔版本（無需安裝 Python）：**
 
-[![Download](https://img.shields.io/badge/Download-v3.0.1-blue)](https://github.com/bruce-yang-422/excel_password_remover/releases/download/v3.0.1/Excel_Password_Remover_v3.exe)
+[![Download](https://img.shields.io/badge/Download-v3.0.1-blue)](https://github.com/bruce-yang-422/excel_password_remover/releases/download/v3.0.1/Excel_Password_Remover_v3.0.1.exe)
 
-👉 [下載 Excel_Password_Remover_v3.exe](https://github.com/bruce-yang-422/excel_password_remover/releases/download/v3.0.1/Excel_Password_Remover_v3.exe)
+👉 [下載 Excel密碼移除工具_v3.0.1.exe](https://github.com/bruce-yang-422/excel_password_remover/releases/download/v3.0.1/Excel_Password_Remover_v3.0.1.exe)
 
 **查看所有版本：** [GitHub Releases](https://github.com/bruce-yang-422/excel_password_remover/releases)
 
 ### 使用執行檔版本
 
-1. 下載 `Excel_Password_Remover_v3.exe`
+1. 下載 `Excel密碼移除工具_v3.0.1.exe`（檔名：`Excel_Password_Remover_v3.0.1.exe`）
 2. 解壓縮到任意目錄
 3. 確保 `mapping/shops_master.json` 檔案存在
 4. 將要處理的檔案放入 `input/` 資料夾
-5. 雙擊執行 `Excel_Password_Remover_v3.exe`
+5. 雙擊執行 `Excel密碼移除工具_v3.0.1.exe`
 
 **詳細操作說明請參考：** [操作說明.md](操作說明.md)
 
@@ -98,7 +98,7 @@ MOMO 平台的檔案會自動根據檔名前綴進行子分類：
 
 ### 方法一：使用執行檔（推薦，無需安裝 Python）
 
-1. 下載 `Excel_Password_Remover_v3.exe`（見上方下載連結）
+1. 下載 `Excel密碼移除工具_v3.0.1.exe`（見上方下載連結）
 2. 解壓縮並執行
 3. 詳細說明請參考 [操作說明.md](操作說明.md)
 
