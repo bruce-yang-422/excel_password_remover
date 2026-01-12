@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Excel 密碼移除工具 - 平台分類版本 v3.0.0
+Excel 密碼移除工具 - 平台分類版本 v3.0.1
 
 主要功能：
     🔓 自動破解 Excel 檔案密碼保護
@@ -53,17 +53,21 @@ Excel 密碼移除工具 - 平台分類版本 v3.0.0
     - temp/ 目錄：臨時檔案
 
 檔案命名規則：
-    {shop_name}_{shop_id}_{shop_account}_{執行日期時間}_{流水號}
+    標準格式：{shop_name}_{shop_id}_{shop_account}_{執行日期時間}_{流水號}
+    MOMO 平台特殊格式：{shop_name}_{shop_id}_{shop_account}_{momo_category}_{執行日期時間}_{流水號}
+    
     範例：
-    - 優格小喵_SH0021_yogurtmeow168_20250116_143052_01.xlsx
-    - 愛喵樂MO+_MOSP01_TP0007661_20250116_143052_01.xls
-    - 東森購物_ETM001_541767_20250116_143052_01.xls
+    - 店家名稱A_SHOP01_account123_20250116_143052_01.xlsx（一般平台）
+    - 店家名稱A_SHOP01_account123_A1102_2_20250116_143052_01.xls（MOMO - A1102_2 分類）
+    - 店家名稱A_SHOP01_account123_A1102_3_20250116_143052_01.xls（MOMO - A1102_3 分類）
+    - 店家名稱A_SHOP01_account123_C1105_20250116_143052_01.xls（MOMO - C1105 分類）
 
 平台特定功能：
     - 平台資料夾自動識別
     - 平台特定密碼測試
     - 蝦皮平台 Order.all 檔案過濾
     - 商店名稱點號保留
+    - MOMO 平台檔案子分類自動提取（A1102_2、A1102_3、C1105 等）
 
 注意事項：
     - 確保 mapping/shops_master.json 檔案存在
@@ -323,6 +327,47 @@ def is_compressed_file(file_path: Union[str, Path]) -> bool:
 # =============================================================================
 # 主要處理邏輯
 # =============================================================================
+
+def extract_momo_category(filename: str) -> str:
+    """
+    從 MOMO 檔案名稱中提取分類資訊
+    
+    範例：
+    - A1102_2_1_013072_20260112080818.xls -> A1102_2
+    - A1102_3_1_013072_20260108080607.xls -> A1102_3
+    - C1105_013072_20260109100042.xls -> C1105
+    
+    規則：
+    - 如果第一部分是 A 開頭且後面有數字，取前兩個部分（如 A1102_2）
+    - 如果第一部分是 C 開頭，只取第一部分（如 C1105）
+    - 其他情況取前兩個部分
+    
+    Args:
+        filename: 檔案名稱（不含路徑）
+    
+    Returns:
+        str: 分類代碼，如果無法提取則返回空字串
+    """
+    # 移除副檔名
+    name_without_ext = Path(filename).stem
+    
+    # 以下劃線分割
+    parts = name_without_ext.split('_')
+    
+    if len(parts) == 0:
+        return ""
+    elif len(parts) == 1:
+        # 如果只有一個部分，直接返回
+        return parts[0]
+    else:
+        # 判斷第一部分是否為 C 開頭（如 C1105）
+        first_part = parts[0]
+        if first_part.startswith('C') and first_part[1:].isdigit():
+            # C 開頭且後面是數字，只取第一部分
+            return first_part
+        else:
+            # 其他情況（如 A1102），取前兩個部分
+            return f"{parts[0]}_{parts[1]}"
 
 def test_password(file_path: Union[str, Path], password: str) -> tuple[bool, str]:
     """測試密碼是否正確，使用臨時檔案"""
@@ -649,9 +694,22 @@ def try_platform_passwords(file_path: Path, platform_index: Dict[str, Any], plat
                 file_ext = file_path.suffix.lower()
                 
                 # 統一使用標準格式：{shop_name}_{shop_id}_{shop_account}_{執行日期時間}_{流水號}
-                # 只替換空格，保留點號
+                # MOMO 平台特殊處理：加入分類資訊
+                # 格式：{shop_name}_{shop_id}_{shop_account}_{momo_category}_{執行日期時間}_{流水號}
                 safe_name = shop_name.replace(' ', '_')
-                base_name = f"{safe_name}_{shop_id}_{shop_account}"
+                
+                # 如果是 MOMO 平台，提取分類資訊
+                if platform_type == "MOMO":
+                    momo_category = extract_momo_category(filename)
+                    if momo_category:
+                        base_name = f"{safe_name}_{shop_id}_{shop_account}_{momo_category}"
+                        print(f"[MOMO] 檢測到分類：{momo_category}")
+                    else:
+                        base_name = f"{safe_name}_{shop_id}_{shop_account}"
+                        print(f"[MOMO] 無法提取分類，使用標準命名")
+                else:
+                    base_name = f"{safe_name}_{shop_id}_{shop_account}"
+                
                 timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
                 new_filename = generate_unique_filename(output_dir, base_name, file_ext, timestamp)
 

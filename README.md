@@ -3,7 +3,7 @@
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.7+-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)
-![Version](https://img.shields.io/badge/version-v3.0.0-orange.svg)
+![Version](https://img.shields.io/badge/version-v3.0.1-orange.svg)
 
 一個專為處理 Excel 檔案密碼保護而設計的自動化工具，支援批次處理、壓縮檔案解壓縮和智能檔案重新命名。
 
@@ -19,14 +19,22 @@
 
 處理後的檔案會按照以下格式重新命名：
 
+### 標準格式
 ```
-{shop_id}_{shop_account}_{shop_name}_{執行日期時間}_{流水號}.xlsx
+{shop_name}_{shop_id}_{shop_account}_{執行日期時間}_{流水號}.xlsx
+```
+
+### MOMO 平台特殊格式
+MOMO 平台的檔案會自動根據檔名前綴進行子分類：
+```
+{shop_name}_{shop_id}_{shop_account}_{momo_category}_{執行日期時間}_{流水號}.xlsx
 ```
 
 **範例：**
-- `SHOP01_accountA_店家名稱A_20250116_143052_01.xlsx`
-- `SHOP02_accountB_店家名稱B_20250116_143052_01.xlsx`
-- `SHOP03_accountC_店家名稱C_20250116_143052_01.xls`
+- `店家名稱A_SHOP01_account123_20250116_143052_01.xlsx`（一般平台）
+- `店家名稱A_SHOP01_account123_A1102_2_20250116_143052_01.xls`（MOMO 平台 - A1102_2 分類）
+- `店家名稱A_SHOP01_account123_A1102_3_20250116_143052_01.xls`（MOMO 平台 - A1102_3 分類）
+- `店家名稱A_SHOP01_account123_C1105_20250116_143052_01.xls`（MOMO 平台 - C1105 分類）
 
 > 上述範例僅為示意，實際檔名會依照 `shops_master.json` 中的店家資料自動產生。
 
@@ -45,11 +53,11 @@
 
 **Windows 執行檔版本（無需安裝 Python）：**
 
-[![Download](https://img.shields.io/badge/Download-v3.0.0-blue)](https://github.com/bruce-yang-422/excel_password_remover/releases/download/v3.0.0/Excel_Password_Remover_v3.exe)
+[![Download](https://img.shields.io/badge/Download-v3.0.1-blue)](https://github.com/bruce-yang-422/excel_password_remover/releases/download/v3.0.1/Excel_Password_Remover_v3.exe)
 
-👉 [下載 Excel_Password_Remover_v3.exe](https://github.com/bruce-yang-422/excel_password_remover/releases/download/v3.0.0/Excel_Password_Remover_v3.exe)
+👉 [下載 Excel_Password_Remover_v3.exe](https://github.com/bruce-yang-422/excel_password_remover/releases/download/v3.0.1/Excel_Password_Remover_v3.exe)
 
-**查看所有版本：** [GitHub Releases](https://github.com/bruce-yang-422/excel_password_remover/releases/tag/v3.0.0)
+**查看所有版本：** [GitHub Releases](https://github.com/bruce-yang-422/excel_password_remover/releases)
 
 ### 使用執行檔版本
 
@@ -252,6 +260,12 @@ excel_password_remover/
 - 確認檔案重新命名情況
 
 ## 📝 更新日誌
+
+### v3.0.1 (2026-01-12)
+- ✅ 新增 MOMO 平台檔案子分類功能
+- ✅ MOMO 檔案自動根據檔名前綴提取分類（如 A1102_2、A1102_3、C1105）
+- ✅ MOMO 檔案命名格式加入分類資訊
+- ✅ 優化檔案命名規則說明
 
 ### v3.0.0 (2025-10-17)
 - ✅ 重構專案架構，改為模組化設計
