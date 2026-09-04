@@ -1,5 +1,10 @@
 # Excel 密碼移除工具
 
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Python](https://img.shields.io/badge/python-3.9%2B-green.svg)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey.svg)
+![Version](https://img.shields.io/badge/version-v3-orange.svg)
+
 Windows 批次處理工具：依 `mapping/shops_master.json` 的平台密碼，移除 `.xlsx` / `.xls` 開啟密碼，並支援 ZIP/RAR 解壓縮、店家識別、自動命名與日誌。
 
 > 僅處理你有權存取的檔案。`shops_master.json` 含密碼，不可公開分享或提交到 Git。
