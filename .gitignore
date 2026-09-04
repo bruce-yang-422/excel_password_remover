@@ -1,27 +1,24 @@
-# ===============================
-# .gitignore for excel_password_remover
-# ===============================
-# 語系：繁體中文
-# 說明：排除 Python 開發常用暫存檔、編譯檔、環境檔
-# 並排除任何 txt / log / csv / xlsx / xls / pdf 檔案
-# ===============================
+# Excel Password Remover
+# 只排除可重建產物、本機環境與敏感業務資料。
 
-# Python 編譯與暫存檔
+# Python 快取與虛擬環境
 __pycache__/
 *.py[cod]
 *$py.class
-
-# C extensions
-*.so
-
-# Distribution / packaging
 .Python
+.venv/
+venv/
+env/
+ENV/
+
+# Python 套件與建置產物
 build/
-develop-eggs/
 dist/
+*.egg-info/
+.eggs/
+develop-eggs/
 downloads/
 eggs/
-.eggs/
 lib/
 lib64/
 parts/
@@ -29,177 +26,94 @@ sdist/
 var/
 wheels/
 share/python-wheels/
-*.egg-info/
-.installed.cfg
 *.egg
+.installed.cfg
 MANIFEST
 
-# PyInstaller
+# PyInstaller 產物
+# .spec 是本專案的正式封裝設定，應納入版本控制。
 *.manifest
-*.spec
-# 編譯後的執行檔（不應該追蹤，可以從源碼重新生成）
 *.exe
 
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
+# Release 二進位檔與交付內容；只追蹤公開操作說明
+Releases/**
+!Releases/
+!Releases/操作說明.md
 
-# 單元測試與 coverage
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
-.hypothesis/
-.pytest_cache/
-cover/
-
-# 翻譯
-*.mo
-*.pot
-
-# Django
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
-
-# Flask
-instance/
-.webassets-cache
-
-# Scrapy
-.scrapy
-
-# Sphinx 文件
-docs/_build/
-
-# PyBuilder
-.pybuilder/
-target/
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# IPython
-profile_default/
-ipython_config.py
-
-# pyenv
-.python-version
-
-# pipenv
-# Pipfile.lock 可依團隊策略決定是否排除
-#Pipfile.lock
-
-# uv
-#uv.lock
-
-# poetry
-#poetry.lock
-
-# pdm
-.pdm.toml
-.pdm-python
-.pdm-build/
-
-# PEP 582
-__pypackages__/
-
-# Celery
-celerybeat-schedule
-celerybeat.pid
-
-# SageMath parsed files
-*.sage.py
-
-# 環境
-.env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-
-# Spyder
-.spyderproject
-.spyproject
-
-# Rope
-.ropeproject
-
-# mkdocs
-/site
-
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
-# Pyre
-.pyre/
-
-# pytype
-.pytype/
-
-# Cython
-cython_debug/
-
-# PyCharm
-#.idea/
-
-# Ruff
-.ruff_cache/
-
-# PyPI 設定
-.pypirc
-
-# Cursor
-.cursorignore
-.cursorindexingignore
-
-# ===============================
-# 排除任何 txt / log / csv / xlsx / xls / pdf / 壓縮檔案
-*.txt
-*.log
-*.csv
-*.xlsx
-*.xls
-*.pdf
-# 壓縮檔案
+# 壓縮與發佈產物
 *.zip
 *.rar
 *.7z
 *.tar
 *.gz
 *.bz2
-# Except requirements.txt
-!requirements.txt
-# ===============================
-# 排除密碼檔案和敏感資料
-passwords.yaml
-*.json
-!package.json
-!package-lock.json
-# ===============================
-# 排除專案特定目錄（但保留 .gitkeep 檔案）
-input/*
-!input/*/.gitkeep
-output/*
-!output/.gitkeep
-temp/*
-!temp/.gitkeep
-log/
-# ===============================
-# 排除專案工具和生成檔案
-tree.txt
-scripts/TreeMaker.py
-# ===============================
+*.xz
 
-# End of .gitignore
+# 密碼本與店家原始資料（敏感）
+mapping/*.json
+mapping/*.csv
+passwords.yaml
+
+# 執行時輸入、輸出、日誌與臨時檔
+input/**
+!input/.gitignore
+!input/*/
+!input/*/.gitkeep
+output/
+temp/
+log/
+*.log
+
+# 目錄樹工具生成的報告
+project_tree_structure.txt
+tree.txt
+
+# 測試、型別檢查與 coverage
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+cover/
+
+# IDE、作業系統與本機設定
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+
+# 環境變數與私密金鑰
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# 套件管理、工具與編輯器的本機設定
+.pypirc
+.pdm.toml
+.pdm-python
+.pdm-build/
+__pypackages__/
+.python-version
+.ipynb_checkpoints/
+.cursorignore
+.cursorindexingignore
+
+# Installer 暫存日誌
+pip-log.txt
+pip-delete-this-directory.txt
