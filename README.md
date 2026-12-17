@@ -7,7 +7,7 @@
 
 批次移除**你自己的** Excel 報表開啟密碼。電商賣家從後台下載的訂單、對帳報表通常會加上密碼，本工具依照你事先整理的密碼本，一次解開整批報表，依店家自動命名並打包。
 
-**網頁版：<https://bruce-yang-422.github.io/excel_password_remover/>**
+**網頁版：<https://excel-unlock.stack-base.com/>**
 
 ## 這個工具會做什麼、不會做什麼
 

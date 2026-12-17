@@ -1,5 +1,5 @@
 {
-  "id": "/excel_password_remover/",
+  "id": "/",
   "name": "Excel 密碼移除工具",
   "short_name": "Excel 解密工具",
   "description": "本機離線批次處理七個電商平台的 Excel 報表，自動依店家命名並打包下載。",

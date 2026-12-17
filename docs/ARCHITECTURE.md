@@ -46,7 +46,7 @@ flowchart LR
 
 ### 部署與離線
 
-- Manifest 使用 `/excel_password_remover/` 作為固定安裝識別碼，讓同一 GitHub Pages 網域下的應用程式各有自己的識別碼。頁首優先呼叫瀏覽器的 Web Install API，其次使用瀏覽器提供的安裝事件。無法從網頁觸發時，按鈕顯示 Chrome／Edge 的選單步驟。[Chrome Web Install API](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app)
+- 網站使用自訂網域 `excel-unlock.stack-base.com`（`docs/CNAME`），獨立於其他 GitHub Pages 專案的網域。Manifest 以 `/` 作為固定安裝識別碼，不會與同帳號其他 PWA 的識別碼衝突。頁首優先呼叫瀏覽器的 Web Install API，其次使用瀏覽器提供的安裝事件。無法從網頁觸發時，按鈕顯示 Chrome／Edge 的選單步驟。[Chrome Web Install API](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app)
 - GitHub Pages 發布位置採用 `main` 分支的 `/docs`。入口、安裝起始位置、圖示及 Worker 資源採相對路徑，讓專案網址下的子路徑也能正確載入。[GitHub Pages 發布來源](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 - Service Worker 依版本快取頁面、CSS、共用 JavaScript 模組、圖示及四份空白範本。顯示「離線可用」前，須確認必要資源都已快取。新版本準備就緒時，在批次結束後提示重新載入。[Service Worker 生命週期](https://web.dev/learn/pwa/service-workers#lifecycle)
 - 網頁標誌使用相對路徑 `assets/logo.svg`。PWA 安裝資訊引用同目錄下的 PNG 圖示。這些檔案由共用 SVG 產生，與 `/docs` 一起發布。[共用品牌素材](../assets/README.md)
