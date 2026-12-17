@@ -43,6 +43,7 @@ const el = {
   offlineBadge: document.getElementById('offline-badge'),
   offlineBadgeText: document.getElementById('offline-badge-text'),
   installPwaBtn: document.getElementById('install-pwa-btn'),
+  installPwaHelp: document.getElementById('install-pwa-help'),
   updateBanner: document.getElementById('update-banner'),
   updateBannerTitle: document.getElementById('update-banner-title'),
   updateBannerDesc: document.getElementById('update-banner-desc'),
@@ -662,9 +663,6 @@ const pwa = initPwaController({
       el.updateBanner.hidden = false;
     }
   },
-  onInstallAvailabilityChange(canInstall) {
-    el.installPwaBtn.hidden = !canInstall;
-  },
 });
 
 // ---------------------------------------------------------------------------
@@ -757,7 +755,15 @@ el.cancelBatchBtn.addEventListener('click', cancelBatch);
 el.downloadZipBtn.addEventListener('click', downloadResultZip);
 el.clearBatchBtn.addEventListener('click', clearCurrentBatch);
 
-el.installPwaBtn.addEventListener('click', () => pwa.promptInstall());
+el.installPwaBtn.addEventListener('click', async () => {
+  if (el.installPwaBtn.hasAttribute('aria-disabled')) return;
+  el.installPwaBtn.setAttribute('aria-disabled', 'true');
+  try {
+    if (!(await pwa.promptInstall())) el.installPwaHelp.showModal();
+  } finally {
+    el.installPwaBtn.removeAttribute('aria-disabled');
+  }
+});
 el.reloadAppBtn.addEventListener('click', () => pwa.applyUpdate());
 el.dismissUpdateBtn.addEventListener('click', () => {
   state.updateDismissed = true;

@@ -1,12 +1,4 @@
-import { createBookFromEntries } from './book-entries.js';
-
-const columns = {
-  platform: ['platform', '平台'],
-  shop_name: ['shop_name', '店家名稱', '店名'],
-  shop_id: ['shop_id', '店家編號', '店家 id'],
-  shop_account: ['shop_account', '店家帳號', '帳號'],
-  password: ['password', '報表密碼', '密碼'],
-};
+import { parsePasswordBookTable } from './table.js';
 
 function parseCsvRows(text) {
   const rows = [];
@@ -51,28 +43,10 @@ function parseCsvRows(text) {
 
 export function parsePasswordBookCsv(text, source) {
   const [header, ...rows] = parseCsvRows(text.replace(/^\uFEFF/, ''));
-  if (!header) throw new Error('CSV 檔案沒有欄位標題');
-
-  const normalizedHeaders = header.map((name) => name.trim().toLowerCase());
-  const positions = Object.entries(columns).map(([field, aliases]) => {
-    const index = normalizedHeaders.findIndex((name) => aliases.includes(name));
-    if (index === -1) throw new Error(`CSV 缺少 ${field} 欄位`);
-    return [field, index];
-  });
-  const entries = [];
-  for (const [index, row] of rows.entries()) {
-    if (row.length > header.length) throw new Error(`CSV 第 ${index + 2} 列的欄位過多`);
-    if (row.every((value) => !value.trim())) continue;
-    const entry = Object.fromEntries(positions.map(([field, position]) => {
-      const value = row[position] ?? '';
-      return [field, field === 'password' ? value : value.trim()];
-    }));
-    if (!entry.platform) throw new Error(`CSV 第 ${index + 2} 列缺少平台`);
-    if (!entry.password.trim()) throw new Error(`CSV 第 ${index + 2} 列缺少密碼`);
-    entries.push(entry);
-  }
-
-  const book = createBookFromEntries(entries, source);
-  if (!book) throw new Error('CSV 內沒有可用的店家密碼設定');
-  return book;
+  return parsePasswordBookTable(
+    header,
+    rows.map((values, index) => ({ number: index + 2, values })),
+    source,
+    'CSV'
+  );
 }

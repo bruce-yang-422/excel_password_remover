@@ -7,21 +7,31 @@
 | 路徑 | 職責 |
 | --- | --- |
 | `docs/index.html`、`docs/src/ui/` | 平台分頁、密碼本設定、拖放選檔、批次進度與結果下載 |
-| `docs/src/settings/` | 密碼本資料驗證、JSON／CSV 匯入與 IndexedDB 本機讀寫 |
+| `docs/src/settings/` | 密碼本資料驗證、JSON／CSV／XLSX 匯入與 IndexedDB 本機讀寫 |
+| `docs/templates/` | 可下載的英文與繁中 CSV／XLSX 範本 |
 | `docs/src/core/` | 平台規則、OLE2/CFBF、Excel 解密、ZIP 讀寫、店家比對與輸出命名（PWA 與擴充功能共用核心） |
 | `docs/src/report-worker.js` | 批次報表 Web Worker，逐檔處理、支援取消並打包 Store 模式 `解密結果.zip` |
 | `docs/manifest.webmanifest`、`docs/sw.js`、`docs/assets/` | PWA 安裝設定、圖示資源與版本化離線快取 |
 
 ## 密碼本設定
 
-從頁首點「密碼本設定」，可新增、編輯或刪除店家密碼。新增時填寫平台、店家名稱、店家 ID、店家帳號和報表密碼。匯入有兩種方式。
+從頁首點「密碼本設定」，可新增、編輯或刪除店家密碼。新增時填寫平台、店家名稱、店家 ID、店家帳號和報表密碼。
 
 - **JSON** 可直接選取現有的 `mapping/shops_master.json`，使用 UTF-8 編碼。
-- **CSV** 支援 UTF-8 或 Big5，使用下方欄位。
+- **CSV** 支援 UTF-8 或 Big5。檔案第一列為欄名。
+- **XLSX** 支援無開啟密碼的活頁簿，讀取第一個工作表，第 1 列為欄名。有前導零的 ID、帳號或密碼請以文字格式輸入，XLSX 範本已設定文字格式。
 
-```csv
-platform,shop_name,shop_id,shop_account,password
-```
+CSV 和 XLSX 都接受下列英文與繁中欄名，可逐欄混用。
+
+| 英文 | 繁中 |
+| --- | --- |
+| `platform` | 平台 |
+| `shop_name` | 店家名稱 |
+| `shop_id` | 店家 ID |
+| `shop_account` | 店家帳號 |
+| `password` | 報表密碼 |
+
+可在密碼本設定頁下載空白範本。[繁中 XLSX](templates/password-book-zh-TW.xlsx) · [英文 XLSX](templates/password-book-en.xlsx) · [繁中 CSV](templates/password-book-zh-TW.csv) · [英文 CSV](templates/password-book-en.csv)
 
 已儲存的店家密碼依清單順序從 1 編號。點擊某筆的「編輯」會在該筆展開表單，儲存或取消後於原位置收合。成功匯入會整份取代原設定，匯入失敗會保留原設定。瀏覽器會在本機 IndexedDB 儲存讀取到的實際設定，下次開啟同一網站或 PWA 時自動載入。
 
@@ -55,3 +65,7 @@ python -m http.server 8080 --directory docs
 ```
 
 如需測試 GitHub Pages 子路徑部署，可於專案根目錄執行 `python -m http.server 8080` 並開啟 `http://localhost:8080/docs/`。
+
+## 安裝 PWA
+
+在 Chrome 或 Edge 開啟網頁後，點頁首「安裝為應用程式」。瀏覽器可直接顯示安裝對話框時，依提示完成操作。出現網頁內的「從瀏覽器安裝」時，依所用瀏覽器的選單步驟操作。[Chrome 安裝說明](https://support.google.com/chrome/answer/9658361?hl=zh-Hant) · [Edge 安裝說明](https://support.microsoft.com/zh-tw/edge/install-manage-or-uninstall-apps-in-microsoft-edge)

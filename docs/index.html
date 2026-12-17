@@ -28,7 +28,7 @@
           <span class="status-dot" aria-hidden="true"></span>
           <span id="offline-badge-text">檢查離線資源…</span>
         </span>
-        <button id="install-pwa-btn" class="btn btn-secondary btn-sm" type="button" hidden>
+        <button id="install-pwa-btn" class="btn btn-secondary btn-sm" type="button" aria-haspopup="dialog">
           安裝為應用程式
         </button>
         <button id="open-password-settings" class="btn btn-secondary btn-sm" type="button" aria-controls="password-settings">
@@ -36,6 +36,20 @@
         </button>
       </div>
     </header>
+
+    <dialog id="install-pwa-help" class="install-dialog" aria-labelledby="install-pwa-heading">
+      <h2 id="install-pwa-heading">從瀏覽器安裝</h2>
+      <p>可點網址列的安裝圖示，或從以下選單安裝。</p>
+      <dl>
+        <dt>Chrome</dt>
+        <dd>⋮ → 投放、儲存及分享 → 將頁面安裝為應用程式</dd>
+        <dt>Microsoft Edge</dt>
+        <dd>⋯ → 更多工具 → 應用程式 → 將本網站安裝為應用程式</dd>
+      </dl>
+      <form method="dialog">
+        <button class="btn btn-secondary btn-sm" autofocus>關閉</button>
+      </form>
+    </dialog>
 
     <!-- SW Update Banner -->
     <div id="update-banner" class="banner banner--info" role="status" hidden>
@@ -80,11 +94,21 @@
           <input id="book-file-input" type="file" hidden>
           <button id="import-json-btn" class="btn btn-secondary btn-sm" type="button">匯入 JSON</button>
           <button id="import-csv-btn" class="btn btn-secondary btn-sm" type="button">匯入 CSV</button>
+          <button id="import-xlsx-btn" class="btn btn-secondary btn-sm" type="button">匯入 XLSX</button>
         </div>
-        <p>可匯入現有的 <code>shops_master.json</code> 或店家 CSV。成功匯入後會取代整份密碼本。</p>
+        <p>CSV 和 XLSX 都接受英文或繁中欄名。成功匯入後會取代整份密碼本。</p>
+        <div class="settings-controls settings-templates" aria-label="密碼本匯入範本">
+          <span>下載空白範本</span>
+          <a href="./templates/password-book-zh-TW.xlsx" download>繁中 XLSX</a>
+          <a href="./templates/password-book-en.xlsx" download>英文 XLSX</a>
+          <a href="./templates/password-book-zh-TW.csv" download>繁中 CSV</a>
+          <a href="./templates/password-book-en.csv" download>英文 CSV</a>
+        </div>
         <details>
-          <summary>CSV 欄位格式</summary>
-          <p><code>platform,shop_name,shop_id,shop_account,password</code></p>
+          <summary>查看 CSV／XLSX 欄位格式</summary>
+          <p>英文 <code>platform,shop_name,shop_id,shop_account,password</code></p>
+          <p>繁中 <code>平台,店家名稱,店家 ID,店家帳號,報表密碼</code></p>
+          <p>XLSX 讀取第一個工作表，欄名放在第 1 列。請用文字格式輸入有前導零的 ID、帳號或密碼。</p>
         </details>
       </div>
 

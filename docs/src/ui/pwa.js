@@ -6,7 +6,6 @@
 export function initPwaController({
   onOfflineStatusChange,
   onUpdateReady,
-  onInstallAvailabilityChange,
 }) {
   let registration = null;
   let waitingWorker = null;
@@ -100,12 +99,10 @@ export function initPwaController({
     window.addEventListener('beforeinstallprompt', (event) => {
       event.preventDefault();
       deferredInstallPrompt = event;
-      onInstallAvailabilityChange(true);
     });
 
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
-      onInstallAvailabilityChange(false);
     });
 
     if (!('serviceWorker' in navigator)) {
@@ -133,12 +130,19 @@ export function initPwaController({
   }
 
   async function promptInstall() {
-    if (!deferredInstallPrompt) return false;
-    deferredInstallPrompt.prompt();
-    const choice = await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    onInstallAvailabilityChange(false);
-    return choice && choice.outcome === 'accepted';
+    try {
+      if (typeof navigator.install === 'function') {
+        await navigator.install();
+        return true;
+      }
+      if (!deferredInstallPrompt) return false;
+      const event = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      await event.prompt();
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function applyUpdate() {

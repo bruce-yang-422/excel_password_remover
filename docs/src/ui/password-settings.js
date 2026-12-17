@@ -6,6 +6,7 @@ import {
   normalizePlatformName,
   parseAndValidatePasswordBook,
   parsePasswordBookCsv,
+  parsePasswordBookXlsx,
   savePasswordBook,
 } from '../settings/index.js';
 
@@ -52,8 +53,11 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
   const platformInput = form.elements.namedItem('platform');
   const input = byId('book-file-input');
   const list = byId('password-entry-list');
-  const jsonButton = byId('import-json-btn');
-  const csvButton = byId('import-csv-btn');
+  const importButtons = [
+    [byId('import-json-btn'), '.json,application/json'],
+    [byId('import-csv-btn'), '.csv,text/csv'],
+    [byId('import-xlsx-btn'), '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  ];
   const clearButton = byId('clear-book-btn');
   const editButtons = new Map();
   let renderedBook;
@@ -243,9 +247,10 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
     }
     form.querySelector('fieldset').disabled = locked;
     if (activeEditor) activeEditor.editor.querySelector('fieldset').disabled = locked;
-    for (const control of [jsonButton, csvButton, clearButton, ...list.querySelectorAll('button')]) {
+    for (const control of [clearButton, ...list.querySelectorAll('button')]) {
       control.disabled = locked;
     }
+    for (const [button] of importButtons) button.disabled = locked;
   }
 
   function open() {
@@ -279,7 +284,7 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
     onBookChange(book);
   }
 
-  for (const [button, accept] of [[jsonButton, '.json,application/json'], [csvButton, '.csv,text/csv']]) {
+  for (const [button, accept] of importButtons) {
     button.addEventListener('click', () => {
       input.accept = accept;
       input.value = '';
@@ -303,8 +308,10 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
         book = parsePasswordBookCsv(text, file.name);
       } else if (name.endsWith('.json')) {
         book = parseAndValidatePasswordBook(await file.text(), file.name);
+      } else if (name.endsWith('.xlsx')) {
+        book = parsePasswordBookXlsx(new Uint8Array(await file.arrayBuffer()), file.name);
       } else {
-        throw new Error('請選取 JSON 或 CSV 檔案');
+        throw new Error('請選取 JSON、CSV 或 XLSX 檔案');
       }
       await writeBook(book);
       resetEntry();

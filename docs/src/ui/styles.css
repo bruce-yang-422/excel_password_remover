@@ -100,6 +100,50 @@ code {
   flex-wrap: wrap;
 }
 
+@media (display-mode: standalone) {
+  #install-pwa-btn { display: none; }
+}
+
+.install-dialog {
+  width: min(calc(100% - 32px), 460px);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+}
+
+.install-dialog::backdrop {
+  background: rgba(21, 37, 33, 0.42);
+}
+
+.install-dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.install-dialog p,
+.install-dialog dl {
+  margin: 10px 0;
+  font-size: 0.9rem;
+}
+
+.install-dialog dt {
+  font-weight: 700;
+}
+
+.install-dialog dd {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+}
+
+.install-dialog form {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
 /* Status Pill */
 .status-pill {
   display: inline-flex;
@@ -226,6 +270,22 @@ code {
 
 .settings-import summary {
   cursor: pointer;
+}
+
+.settings-import code {
+  overflow-wrap: anywhere;
+}
+
+.settings-templates {
+  margin-top: 8px;
+  font-size: 0.88rem;
+}
+
+.settings-templates a {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
 }
 
 .password-entry-fields {
