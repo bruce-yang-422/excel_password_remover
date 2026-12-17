@@ -1467,6 +1467,35 @@ code {
   margin: 0;
 }
 
+.app-footer p + p {
+  margin-top: 4px;
+}
+
+.app-footer a {
+  color: var(--primary);
+}
+
+/* Trust notice */
+.trust-notice {
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--primary-soft);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.trust-notice p {
+  margin: 0;
+}
+
+.trust-notice a {
+  color: var(--primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 @media (max-width: 600px) {
   .app-shell {
     padding: 16px 14px 32px;
