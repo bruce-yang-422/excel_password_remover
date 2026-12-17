@@ -115,7 +115,7 @@ python scripts\excel_password_remover.py
 | `scripts/password_remover/workbooks.py` | 使用已知密碼解密 Excel，辨識無密碼工作簿 |
 | `scripts/password_remover/output.py` | MOMO 分類、組成檔名、寫入結果 |
 
-蝦皮的 `Order.all` 報表直接使用 Excel 開啟密碼。東森 ZIP 解開後，以成功解壓的密碼對應店家，將無密碼的 Excel 改名後輸出。
+蝦皮的 `Order.all` 報表直接使用 Excel 開啟密碼。東森 ZIP 解開後，以成功解壓的密碼對應店家，將無密碼的 `.xls` 或 `.xlsx` 保留原格式並改名輸出。
 
 ## 更新密碼本
 

@@ -94,7 +94,7 @@ export function isPlainOoxml(bytes) {
 }
 
 /**
- * Inspect an Excel buffer and report its encryption state.
+ * Inspect an OOXML (.xlsx) buffer and report its encryption state.
  * @returns {{ encrypted: boolean, format: 'plain'|'agile'|'standard'|'unknown', info?: object, encryptedPackage?: Uint8Array }}
  */
 export function inspectXlsx(bytes) {
@@ -113,6 +113,10 @@ export function inspectXlsx(bytes) {
     return { encrypted: false, format: 'unknown' };
   }
 
+  return inspectEncryptedOoxml(encInfo, encPkg);
+}
+
+function inspectEncryptedOoxml(encInfo, encPkg) {
   if (encInfo.length < 8) {
     throw new Error('Excel 加密資訊標頭不完整（檔案可能損壞）');
   }
@@ -197,6 +201,8 @@ export function inspectXlsx(bytes) {
 
   throw new Error(`不支援的 Excel 加密版本（${versionMajor}.${versionMinor}）`);
 }
+
+
 
 function decryptAgile(info, encryptedPackage, passwords) {
   const pwdHashSpec = getHashFunction(info.passwordHashAlgorithm);
@@ -387,7 +393,7 @@ export function decryptXlsx(bytes, passwords) {
   }
 
   if (!inspected.encrypted) {
-    throw new Error('檔案不是有效的 .xlsx 或已損壞（若為舊版 .xls，第一版尚未支援）');
+    throw new Error('檔案不是有效的 .xlsx 或已損壞');
   }
 
   const candidateList = Array.from(passwords);

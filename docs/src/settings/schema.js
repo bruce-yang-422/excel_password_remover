@@ -3,7 +3,7 @@
  * Never includes raw password values in validation error messages.
  */
 
-import { PLATFORM_LIST } from '../core/platforms.js';
+import { PLATFORM_LIST, getPlatformPasswordEntries } from '../core/platforms.js';
 
 const REQUIRED_SHOP_FIELDS = ['shop_name', 'shop_id', 'shop_account'];
 
@@ -70,9 +70,14 @@ export function parseAndValidatePasswordBook(jsonText, sourceFileName = 'shops_m
   let raw;
   try {
     raw = JSON.parse(cleaned);
-  } catch (err) {
-    throw new Error(`JSON 格式解析失敗：${err.message}`);
+  } catch {
+    throw new Error('JSON 格式有誤，請確認檔案內容');
   }
+
+  return normalizePasswordBook(raw, sourceFileName);
+}
+
+export function normalizePasswordBook(raw, sourceFileName) {
 
   if (!isPlainObject(raw)) {
     throw new Error('密碼本最外層必須是 JSON 物件');
@@ -90,8 +95,8 @@ export function parseAndValidatePasswordBook(jsonText, sourceFileName = 'shops_m
     throw new Error('platform_index 內沒有任何平台資料');
   }
 
-  const normalizedPlatformIndex = {};
-  const countsByPlatform = {};
+  const normalizedPlatformIndex = Object.create(null);
+  const countsByPlatform = Object.create(null);
   let totalPasswords = 0;
 
   for (const platformName of platformKeys) {
@@ -104,7 +109,7 @@ export function parseAndValidatePasswordBook(jsonText, sourceFileName = 'shops_m
       throw new Error(`platform_index.${trimmedPlatform} 必須為密碼對應物件`);
     }
 
-    const normalizedEntries = {};
+    const normalizedEntries = Object.create(null);
     let idx = 0;
     for (const [password, record] of Object.entries(entries)) {
       idx++;
@@ -137,21 +142,12 @@ export function parseAndValidatePasswordBook(jsonText, sourceFileName = 'shops_m
     }
   }
 
-  // Compute supported v1 platform counts (case-insensitive match)
-  const supportedPlatforms = PLATFORM_LIST.map((spec) => {
-    let count = 0;
-    for (const [key, records] of Object.entries(normalizedPlatformIndex)) {
-      if (key.toLowerCase() === spec.key.toLowerCase()) {
-        count += Object.keys(records).length;
-      }
-    }
-    return {
-      id: spec.id,
-      key: spec.key,
-      label: spec.label,
-      count,
-    };
-  });
+  const supportedPlatforms = PLATFORM_LIST.map(({ id, key, label }) => ({
+    id,
+    key,
+    label,
+    count: getPlatformPasswordEntries(normalizedPlatformIndex, key).length,
+  }));
 
   return {
     version: 1,

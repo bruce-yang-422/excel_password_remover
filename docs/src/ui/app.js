@@ -3,23 +3,41 @@
  */
 
 import {
-  PLATFORMS,
   PLATFORM_LIST,
   getPlatformPasswordEntries,
   getPlatformSpec,
   validateInputFile,
 } from '../core/platforms.js';
-import {
-  clearPasswordBook,
-  loadPasswordBook,
-  parseAndValidatePasswordBook,
-  savePasswordBook,
-} from '../settings/index.js';
+import { loadPasswordBook } from '../settings/index.js';
+import { initPasswordSettings } from './password-settings.js';
 import { initPwaController } from './pwa.js';
 
 // ---------------------------------------------------------------------------
 // DOM references
 // ---------------------------------------------------------------------------
+
+const platformTabs = document.getElementById('platform-tabs');
+const platformPicker = document.getElementById('platform-picker');
+const platformSelect = document.getElementById('platform-select');
+const platformOptions = PLATFORM_LIST.map(({ id, label }) => new Option(label, id));
+platformSelect.replaceChildren(...platformOptions);
+
+const tabButtons = PLATFORM_LIST.map((platform) => {
+  const button = document.createElement('button');
+  button.id = `tab-${platform.id}`;
+  button.className = 'tab-btn';
+  button.type = 'button';
+  button.setAttribute('role', 'tab');
+  button.dataset.platform = platform.id;
+  const title = document.createElement('span');
+  title.className = 'tab-title';
+  title.textContent = platform.label;
+  const badge = document.createElement('span');
+  badge.className = 'tab-badge';
+  button.append(title, badge);
+  return button;
+});
+platformTabs.replaceChildren(...tabButtons);
 
 const el = {
   offlineBadge: document.getElementById('offline-badge'),
@@ -31,20 +49,7 @@ const el = {
   reloadAppBtn: document.getElementById('reload-app-btn'),
   dismissUpdateBtn: document.getElementById('dismiss-update-btn'),
 
-  bookStatusTag: document.getElementById('book-status-tag'),
-  bookFileInput: document.getElementById('book-file-input'),
-  importBookBtn: document.getElementById('import-book-btn'),
-  clearBookBtn: document.getElementById('clear-book-btn'),
-  bookEmptyHint: document.getElementById('book-empty-hint'),
-  bookSummary: document.getElementById('book-summary'),
-  bookLoadedAt: document.getElementById('book-loaded-at'),
-  bookSourceName: document.getElementById('book-source-name'),
-  bookPlatformsList: document.getElementById('book-platforms-list'),
-  bookFeedback: document.getElementById('book-feedback'),
-
-  tabButtons: Array.from(document.querySelectorAll('.tab-btn')),
-  tabCountShopee: document.getElementById('tab-count-shopee'),
-  tabCountEtmall: document.getElementById('tab-count-etmall'),
+  tabButtons,
   platformRuleText: document.getElementById('platform-rule-text'),
 
   dropzone: document.getElementById('dropzone'),
@@ -78,7 +83,9 @@ const el = {
 
 const state = {
   passwordBook: null,
+  bookLoading: true,
   activePlatform: 'shopee',
+  platformQueues: new Map(),
   batchRunning: false,
   batchCompleted: false,
   batchId: 0,
@@ -90,6 +97,16 @@ const state = {
   pendingUpdateReady: false,
   updateDismissed: false,
 };
+
+const passwordSettings = initPasswordSettings({
+  getBook: () => state.passwordBook,
+  onBookChange(book) {
+    state.passwordBook = book;
+    renderAll();
+  },
+  getActivePlatform: () => state.activePlatform,
+  isLocked: () => state.batchRunning || state.bookLoading,
+});
 
 let fileIdCounter = 1;
 let worker = null;
@@ -104,38 +121,9 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function formatDateTime(isoString) {
-  try {
-    const date = new Date(isoString);
-    return new Intl.DateTimeFormat('zh-TW', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    }).format(date);
-  } catch {
-    return isoString || '—';
-  }
-}
-
 function formatDuration(ms) {
   if (ms < 1000) return `${ms} ms`;
   return `${(ms / 1000).toFixed(2)} 秒`;
-}
-
-function showBookFeedback(type, message) {
-  if (!message) {
-    el.bookFeedback.hidden = true;
-    el.bookFeedback.textContent = '';
-    el.bookFeedback.className = 'feedback-box';
-    return;
-  }
-  el.bookFeedback.hidden = false;
-  el.bookFeedback.textContent = message;
-  el.bookFeedback.className = `feedback-box feedback-box--${type}`;
 }
 
 function releaseResultMemory() {
@@ -191,54 +179,15 @@ function ensureWorker() {
 // ---------------------------------------------------------------------------
 
 function renderPasswordBook() {
-  const book = state.passwordBook;
-
-  const shopeeCount = getActivePlatformPasswordCount('shopee');
-  const etmallCount = getActivePlatformPasswordCount('etmall');
-  el.tabCountShopee.textContent = `${shopeeCount} 組密碼`;
-  el.tabCountEtmall.textContent = `${etmallCount} 組密碼`;
-
-  if (!book) {
-    el.bookStatusTag.textContent = '尚未匯入';
-    el.bookStatusTag.className = 'tag tag--warn';
-    el.importBookBtn.textContent = '匯入 shops_master.json';
-    el.clearBookBtn.hidden = true;
-    el.bookEmptyHint.hidden = false;
-    el.bookSummary.hidden = true;
-    return;
+  for (const [index, { id, label }] of PLATFORM_LIST.entries()) {
+    const count = getActivePlatformPasswordCount(id);
+    const labelWithCount = `${label}（${count} 組密碼）`;
+    const button = el.tabButtons[index];
+    button.querySelector('.tab-badge').textContent = count > 99 ? '99+' : String(count);
+    button.setAttribute('aria-label', labelWithCount);
+    platformOptions[index].textContent = labelWithCount;
   }
-
-  el.bookStatusTag.textContent = '已載入';
-  el.bookStatusTag.className = 'tag tag--ok';
-  el.importBookBtn.textContent = '更換密碼本';
-  el.clearBookBtn.hidden = false;
-  el.bookEmptyHint.hidden = true;
-  el.bookSummary.hidden = false;
-
-  el.bookLoadedAt.textContent = formatDateTime(book.meta.importedAt);
-  el.bookSourceName.textContent = book.meta.sourceFileName || 'shops_master.json';
-
-  el.bookPlatformsList.innerHTML = '';
-  for (const spec of PLATFORM_LIST) {
-    const count = getActivePlatformPasswordCount(spec.id);
-    const chip = document.createElement('span');
-    chip.className = count > 0
-      ? 'platform-chip platform-chip--supported'
-      : 'platform-chip platform-chip--empty';
-    chip.textContent = `${spec.label} (${spec.key})：${count} 組`;
-    el.bookPlatformsList.appendChild(chip);
-  }
-
-  // Also show any extra platforms present in the JSON as informational chips
-  const supportedKeysLower = new Set(PLATFORM_LIST.map((p) => p.key.toLowerCase()));
-  for (const [platName, count] of Object.entries(book.meta.countsByPlatform || {})) {
-    if (supportedKeysLower.has(platName.toLowerCase())) continue;
-    const chip = document.createElement('span');
-    chip.className = 'platform-chip';
-    chip.title = '此平台排入後續版本評估';
-    chip.textContent = `${platName}：${count} 組（後續支援）`;
-    el.bookPlatformsList.appendChild(chip);
-  }
+  passwordSettings.render();
 }
 
 function renderPlatformControls() {
@@ -246,24 +195,26 @@ function renderPlatformControls() {
   el.platformRuleText.textContent = spec.ruleSummary;
   el.dropzoneTitle.textContent = spec.dropHint;
   el.reportFileInput.accept = spec.accept;
+  platformPicker.dataset.platform = spec.id;
+  platformSelect.value = spec.id;
+  platformSelect.disabled = state.batchRunning;
 
   for (const btn of el.tabButtons) {
     const isActive = btn.dataset.platform === state.activePlatform;
     btn.classList.toggle('is-active', isActive);
     btn.setAttribute('aria-selected', String(isActive));
+    btn.tabIndex = isActive ? 0 : -1;
     btn.disabled = state.batchRunning;
   }
 
   el.dropzone.classList.toggle('is-disabled', state.batchRunning);
-  el.importBookBtn.disabled = state.batchRunning;
-  el.clearBookBtn.disabled = state.batchRunning;
 }
 
 function renderToolbar() {
   const hasFiles = state.files.length > 0;
   const hasBookForPlatform = getActivePlatformPasswordCount(state.activePlatform) > 0;
 
-  el.startBatchBtn.disabled = state.batchRunning || !hasFiles || !hasBookForPlatform;
+  el.startBatchBtn.disabled = state.bookLoading || state.batchRunning || !hasFiles || !hasBookForPlatform;
   el.startBatchBtn.hidden = state.batchRunning;
   el.cancelBatchBtn.hidden = !state.batchRunning;
   el.downloadZipBtn.disabled = state.batchRunning || !state.resultZipBlob;
@@ -310,7 +261,7 @@ function renderProgress() {
     el.batchSummaryNotice.hidden = false;
     if (succeededOutputs > 0 && failedEntries === 0 && cancelledFiles === 0) {
       el.batchSummaryNotice.className = 'batch-notice batch-notice--ok';
-      el.batchSummaryNotice.textContent = `全部處理成功，共打包 ${succeededOutputs} 份無密碼 .xlsx，可點擊「下載 解密結果.zip」。`;
+      el.batchSummaryNotice.textContent = `全部處理成功，共打包 ${succeededOutputs} 份無密碼 Excel，可點擊「下載 解密結果.zip」。`;
     } else if (succeededOutputs > 0) {
       el.batchSummaryNotice.className = 'batch-notice batch-notice--warn';
       el.batchSummaryNotice.textContent =
@@ -465,45 +416,6 @@ function renderAll() {
 }
 
 // ---------------------------------------------------------------------------
-// Actions: Password Book
-// ---------------------------------------------------------------------------
-
-async function handleImportPasswordBookFile(file) {
-  if (!file) return;
-  showBookFeedback(null, '');
-
-  try {
-    const text = await file.text();
-    const parsed = parseAndValidatePasswordBook(text, file.name);
-    await savePasswordBook(parsed);
-    state.passwordBook = parsed;
-    showBookFeedback(
-      'success',
-      `密碼本匯入成功（${parsed.meta.sourceFileName}），共載入 ${parsed.meta.totalPasswords} 組平台密碼設定。`
-    );
-    renderAll();
-  } catch (err) {
-    const keepNote = state.passwordBook ? '（已保留原本可用的密碼本設定）' : '';
-    showBookFeedback('error', `匯入失敗：${err.message}${keepNote}`);
-  }
-}
-
-async function handleClearPasswordBook() {
-  if (state.batchRunning) return;
-  const confirmed = window.confirm('確定要清除儲存在本機瀏覽器的密碼本設定嗎？清除後需重新匯入 shops_master.json。');
-  if (!confirmed) return;
-
-  try {
-    await clearPasswordBook();
-    state.passwordBook = null;
-    showBookFeedback('success', '已清除本機儲存的密碼本設定。');
-    renderAll();
-  } catch (err) {
-    showBookFeedback('error', `清除失敗：${err.message}`);
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Actions: File Queue & Preflight Validation
 // ---------------------------------------------------------------------------
 
@@ -527,11 +439,13 @@ async function addFilesToQueue(fileList) {
     state.lastBatchSummary = null;
   }
 
+  const platform = state.activePlatform;
+  const queue = state.files;
   for (const file of incoming) {
     let preflightError = null;
     try {
       const header = await readFileHeaderBytes(file, 16);
-      const check = validateInputFile(state.activePlatform, file.name, header);
+      const check = validateInputFile(platform, file.name, header);
       if (!check.valid) {
         preflightError = check.reason;
       }
@@ -539,7 +453,8 @@ async function addFilesToQueue(fileList) {
       preflightError = '無法讀取檔案標頭';
     }
 
-    state.files.push({
+    if (queue !== state.platformQueues.get(platform) && (queue !== state.files || state.batchRunning)) break;
+    queue.push({
       id: `f-${fileIdCounter++}`,
       file,
       name: file.name,
@@ -552,19 +467,6 @@ async function addFilesToQueue(fileList) {
   }
 
   renderAll();
-}
-
-async function revalidateQueueForActivePlatform() {
-  if (state.batchRunning || state.files.length === 0) return;
-  for (const item of state.files) {
-    try {
-      const header = await readFileHeaderBytes(item.file, 16);
-      const check = validateInputFile(state.activePlatform, item.name, header);
-      item.preflightError = check.valid ? null : check.reason;
-    } catch {
-      item.preflightError = '無法讀取檔案標頭';
-    }
-  }
 }
 
 function removeQueuedFile(fileId) {
@@ -595,14 +497,15 @@ function clearCurrentBatch() {
 // ---------------------------------------------------------------------------
 
 function startBatch() {
-  if (state.batchRunning || state.files.length === 0) return;
+  if (state.bookLoading || state.batchRunning || state.files.length === 0) return;
   const spec = getPlatformSpec(state.activePlatform);
   const passwordEntries = state.passwordBook
     ? getPlatformPasswordEntries(state.passwordBook.platform_index, spec.key)
     : [];
 
   if (passwordEntries.length === 0) {
-    showBookFeedback('error', `目前密碼本沒有「${spec.label}」的密碼設定，請先匯入正確的 shops_master.json。`);
+    passwordSettings.open();
+    passwordSettings.notify('error', `請先新增或匯入「${spec.label}」的店家密碼。`);
     return;
   }
 
@@ -768,30 +671,37 @@ const pwa = initPwaController({
 // Event Wiring
 // ---------------------------------------------------------------------------
 
-el.importBookBtn.addEventListener('click', () => {
-  el.bookFileInput.value = '';
-  el.bookFileInput.click();
-});
+function switchPlatform(nextPlatform) {
+  if (state.batchRunning || nextPlatform === state.activePlatform || !getPlatformSpec(nextPlatform)) return;
+  if (state.batchCompleted) {
+    clearCurrentBatch();
+  } else {
+    state.platformQueues.set(state.activePlatform, state.files);
+  }
+  state.activePlatform = nextPlatform;
+  state.files = state.platformQueues.get(nextPlatform) || [];
+  state.platformQueues.delete(nextPlatform);
+  renderAll();
+}
 
-el.bookFileInput.addEventListener('change', (event) => {
-  const file = event.target.files && event.target.files[0];
-  handleImportPasswordBookFile(file);
-});
+platformSelect.addEventListener('change', () => switchPlatform(platformSelect.value));
 
-el.clearBookBtn.addEventListener('click', handleClearPasswordBook);
+for (const [index, btn] of el.tabButtons.entries()) {
+  btn.addEventListener('click', () => switchPlatform(btn.dataset.platform));
 
-for (const btn of el.tabButtons) {
-  btn.addEventListener('click', async () => {
+  btn.addEventListener('keydown', (event) => {
     if (state.batchRunning) return;
-    const nextPlatform = btn.dataset.platform;
-    if (nextPlatform === state.activePlatform) return;
-    state.activePlatform = nextPlatform;
-    if (state.batchCompleted) {
-      clearCurrentBatch();
-      return;
-    }
-    await revalidateQueueForActivePlatform();
-    renderAll();
+    const count = el.tabButtons.length;
+    const nextIndex = {
+      ArrowRight: (index + 1) % count,
+      ArrowLeft: (index + count - 1) % count,
+      Home: 0,
+      End: count - 1,
+    }[event.key];
+    if (nextIndex === undefined) return;
+    event.preventDefault();
+    el.tabButtons[nextIndex].focus();
+    el.tabButtons[nextIndex].click();
   });
 }
 
@@ -870,7 +780,9 @@ async function bootstrap() {
       state.passwordBook = saved;
     }
   } catch (err) {
-    showBookFeedback('error', `讀取本機密碼本失敗：${err.message}`);
+    passwordSettings.notify('error', `讀取本機密碼本失敗：${err.message}`);
+  } finally {
+    state.bookLoading = false;
   }
   renderAll();
 }

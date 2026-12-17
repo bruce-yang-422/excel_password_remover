@@ -2,7 +2,7 @@
  * Shop matching and standardized output filename generation.
  *
  * Filename pattern:
- *   {shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.xlsx
+ *   {shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.{ext}
  */
 
 const ILLEGAL_FILENAME_CHARS = /[<>:"/\\|?*\x00-\x1f ]/g;
@@ -79,28 +79,17 @@ export function formatTimestamp(date = new Date()) {
   return `${y}${mo}${d}_${h}${mi}${s}`;
 }
 
-/**
- * Build a collision-free output filename for the current batch ZIP.
- *
- * @param {object} shop { shop_name, shop_id, shop_account }
- * @param {Set<string>} usedNames Mutated to reserve the generated name
- * @param {Date} [now]
- * @returns {string}
- */
-export function buildOutputFilename(shop, usedNames, now = new Date()) {
-  const fields = [
-    shop.shop_name || 'UNKNOWN',
-    shop.shop_id || 'UNKNOWN',
-    shop.shop_account || 'UNKNOWN',
-  ];
+function buildUniqueFilename(fields, usedNames, now = new Date(), extension = '.xlsx') {
   const base = sanitizeFilenameSegment(fields.join('_'));
   const stamp = formatTimestamp(now);
   const prefix = `${base}_${stamp}`;
+  const normalizedExt = String(extension || '.xlsx').toLowerCase();
+  const suffix = normalizedExt.startsWith('.') ? normalizedExt : `.${normalizedExt}`;
 
   let seq = 1;
   while (seq < 10000) {
     const nn = String(seq).padStart(2, '0');
-    const candidate = `${prefix}_${nn}.xlsx`;
+    const candidate = `${prefix}_${nn}${suffix}`;
     if (!usedNames.has(candidate)) {
       usedNames.add(candidate);
       return candidate;
@@ -108,4 +97,59 @@ export function buildOutputFilename(shop, usedNames, now = new Date()) {
     seq++;
   }
   throw new Error('同批同名檔案流水號已達上限');
+}
+
+/**
+ * Build a collision-free output filename for Shopee:
+ *   {shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.xlsx
+ *
+ * @param {object} shop { shop_name, shop_id, shop_account }
+ * @param {Set<string>} usedNames Mutated to reserve the generated name
+ * @param {Date} [now]
+ * @param {'.xls'|'.xlsx'} [extension]
+ * @param {string} [category]
+ * @returns {string}
+ */
+export function buildOutputFilename(shop, usedNames, now = new Date(), extension = '.xlsx', category = '') {
+  const fields = [
+    shop.shop_name || 'UNKNOWN',
+    shop.shop_id || 'UNKNOWN',
+    shop.shop_account || 'UNKNOWN',
+  ];
+  if (category) fields.push(category);
+  return buildUniqueFilename(fields, usedNames, now, extension);
+}
+
+export function getMomoCategory(filename) {
+  const name = extractBaseName(filename);
+  const stem = name.slice(0, name.length - getExtension(name).length);
+  const [first, second] = stem.split('_');
+  if (second === undefined || /^C\d+$/.test(first)) return first;
+  return `${first}_${second}`;
+}
+
+/**
+ * Build a collision-free output filename for ETMall:
+ *   {通路}_{資料類型}_{日期}_{時間}_{批次}.{ext}
+ * Example: 東森購物_訂單明細_20261217_163736_01.xls
+ *
+ * @param {object} shop { shop_name, shop_id, shop_account }
+ * @param {Set<string>} usedNames Mutated to reserve the generated name
+ * @param {Date} [now]
+ * @param {'.xls'|'.xlsx'} [extension]
+ * @param {string} [dataType]
+ * @returns {string}
+ */
+export function buildEtmallOutputFilename(
+  shop,
+  usedNames,
+  now = new Date(),
+  extension = '.xls',
+  dataType = '訂單明細'
+) {
+  const fields = [
+    shop.shop_name || '東森購物',
+    dataType || '訂單明細',
+  ];
+  return buildUniqueFilename(fields, usedNames, now, extension);
 }

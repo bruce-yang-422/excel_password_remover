@@ -4,12 +4,15 @@
 
 import { decryptXlsx, inspectXlsx } from './excel-decrypt.js';
 import {
+  buildEtmallOutputFilename,
   buildOutputFilename,
   extractBaseName,
   getExtension,
+  getMomoCategory,
   matchShopFromFilenames,
 } from './naming.js';
-import { validateInputFile } from './platforms.js';
+import { getPlatformSpec, validateInputFile } from './platforms.js';
+import { inspectXls } from './xls.js';
 import { extractZipEntry, parseZip } from './zip.js';
 
 function orderPasswordEntries(passwordEntries, hintedShop) {
@@ -45,7 +48,7 @@ function isIgnoredZipEntry(entry) {
  * Process a single uploaded file according to the selected platform.
  *
  * @param {object} params
- * @param {'shopee'|'etmall'} params.platformId
+ * @param {string} params.platformId
  * @param {string} params.filename
  * @param {Uint8Array} params.bytes
  * @param {Array<{ password: string, shop: { shop_name: string, shop_id: string, shop_account: string } }>} params.passwordEntries
@@ -79,36 +82,37 @@ export function processReportFile({
         {
           sourceLabel: filename,
           code: 'NO_PLATFORM_PASSWORDS',
-          reason: `密碼本中沒有此平台（${platformId === 'shopee' ? '蝦皮' : '東森'}）的密碼設定`,
+          reason: `密碼本中沒有「${getPlatformSpec(platformId).label}」的密碼設定`,
         },
       ],
     };
   }
 
-  if (platformId === 'shopee') {
-    return processShopeeFile({ filename, bytes, passwordEntries, usedOutputNames, now });
-  }
-  if (platformId === 'etmall') {
-    return processEtmallFile({ filename, bytes, passwordEntries, usedOutputNames, now });
-  }
-
-  return {
-    outputs: [],
-    errors: [{ sourceLabel: filename, code: 'UNKNOWN_PLATFORM', reason: '未支援的平台' }],
-  };
+  const platform = getPlatformSpec(platformId);
+  const params = { platform, filename, bytes, passwordEntries, usedOutputNames, now };
+  return getExtension(filename) === '.zip' ? processZipFile(params) : processWorkbook(params);
 }
 
-function processShopeeFile({ filename, bytes, passwordEntries, usedOutputNames, now }) {
+function processWorkbook({ platform, filename, bytes, passwordEntries, usedOutputNames, now,
+  sourceLabel = filename, archiveName, archiveShop, archiveEncryption }) {
   const shops = passwordEntries.map((e) => e.shop);
-  const hintedShop = matchShopFromFilenames(shops, filename);
+  const hintedShop = archiveShop || matchShopFromFilenames(shops, filename, archiveName);
   const orderedEntries = orderPasswordEntries(passwordEntries, hintedShop);
   const passwordToShop = new Map(orderedEntries.map((e) => [e.password, e.shop]));
 
   try {
-    const result = decryptXlsx(
-      bytes,
-      orderedEntries.map((e) => e.password)
-    );
+    const extension = getExtension(filename);
+    let result;
+    if (extension === '.xls') {
+      const inspected = inspectXls(bytes);
+      if (inspected.encrypted) {
+        throw Object.assign(new Error('此舊版 .xls 有開啟密碼，請使用 Python／Windows 版解密'), { code: 'ENCRYPTED_XLS' });
+      }
+      if (inspected.format !== 'plain') throw new Error('檔案不是有效的 .xls 或已損壞');
+      result = { data: bytes, wasEncrypted: false };
+    } else {
+      result = decryptXlsx(bytes, orderedEntries.map((e) => e.password));
+    }
 
     const shop = result.wasEncrypted ? passwordToShop.get(result.password) : hintedShop;
     if (!shop) {
@@ -116,7 +120,7 @@ function processShopeeFile({ filename, bytes, passwordEntries, usedOutputNames, 
         outputs: [],
         errors: [
           {
-            sourceLabel: filename,
+            sourceLabel,
             code: 'SHOP_UNKNOWN',
             reason: '檔案未加密，且無法從檔名或密碼本確認唯一店家',
           },
@@ -124,15 +128,16 @@ function processShopeeFile({ filename, bytes, passwordEntries, usedOutputNames, 
       };
     }
 
-    const outputName = buildOutputFilename(shop, usedOutputNames, now);
+    const category = platform.id === 'momo' ? getMomoCategory(filename) : '';
+    const outputName = buildOutputFilename(shop, usedOutputNames, now, extension, category);
     return {
       outputs: [
         {
-          sourceLabel: filename,
+          sourceLabel,
           outputName,
           shop,
           data: result.data,
-          encryptionFormat: result.encryptionFormat,
+          encryptionFormat: archiveEncryption || result.encryptionFormat || 'none',
         },
       ],
       errors: [],
@@ -142,16 +147,16 @@ function processShopeeFile({ filename, bytes, passwordEntries, usedOutputNames, 
       outputs: [],
       errors: [
         {
-          sourceLabel: filename,
+          sourceLabel,
           code: err.code || 'DECRYPT_ERROR',
-          reason: err.message || '蝦皮報表解密失敗',
+          reason: err.message || `${platform.label}報表處理失敗`,
         },
       ],
     };
   }
 }
 
-function processEtmallFile({ filename, bytes, passwordEntries, usedOutputNames, now }) {
+function processZipFile({ platform, filename, bytes, passwordEntries, usedOutputNames, now }) {
   let archive;
   try {
     archive = parseZip(bytes);
@@ -168,23 +173,20 @@ function processEtmallFile({ filename, bytes, passwordEntries, usedOutputNames, 
     };
   }
 
-  const candidateFiles = archive.entries.filter((e) => !isIgnoredZipEntry(e));
-  const xlsxEntries = candidateFiles.filter((e) => getExtension(e.filename) === '.xlsx');
-  const xlsEntries = candidateFiles.filter((e) => getExtension(e.filename) === '.xls');
+  const excelEntries = archive.entries.filter((entry) => {
+    const extension = getExtension(entry.filename);
+    return !isIgnoredZipEntry(entry) && (extension === '.xls' || extension === '.xlsx');
+  });
 
-  if (xlsxEntries.length === 0) {
-    const reason =
-      xlsEntries.length > 0
-        ? 'ZIP 壓縮檔內只有舊版 .xls 檔案，沒有 .xlsx（第一版僅支援 .xlsx）'
-        : 'ZIP 壓縮檔內找不到任何 .xlsx 報表';
+  if (excelEntries.length === 0) {
     return {
       outputs: [],
-      errors: [{ sourceLabel: filename, code: 'NO_XLSX_IN_ZIP', reason }],
+      errors: [{ sourceLabel: filename, code: 'NO_EXCEL_IN_ZIP', reason: 'ZIP 壓縮檔內找不到 .xls 或 .xlsx 報表' }],
     };
   }
 
-  const encryptedEntries = xlsxEntries.filter((e) => e.isEncrypted);
-  if (encryptedEntries.length === 0) {
+  const firstEncrypted = excelEntries.find((entry) => entry.isEncrypted);
+  if (!firstEncrypted && platform.id === 'etmall') {
     return {
       outputs: [],
       errors: [
@@ -201,25 +203,25 @@ function processEtmallFile({ filename, bytes, passwordEntries, usedOutputNames, 
   const hintedShop = matchShopFromFilenames(
     shops,
     filename,
-    ...xlsxEntries.map((e) => extractBaseName(e.filename))
+    ...excelEntries.map((e) => extractBaseName(e.filename))
   );
-  const orderedEntries = orderPasswordEntries(passwordEntries, hintedShop);
+  const orderedEntries = firstEncrypted ? orderPasswordEntries(passwordEntries, hintedShop) : [{ password: null, shop: null }];
 
-  // Find the password that successfully decrypts all encrypted .xlsx members
+  // Use the password that opens the report members to identify the shop.
   let matchedShop = null;
   let extractedItems = null;
-  let encryptionType = encryptedEntries[0].encryptionType;
+  const encryptionType = firstEncrypted?.encryptionType;
 
   for (const entry of orderedEntries) {
     try {
       // Test first encrypted entry quickly before extracting all entries
-      const firstData = extractZipEntry(archive, encryptedEntries[0], entry.password);
-      if (!firstData) continue;
+      const firstData = firstEncrypted ? extractZipEntry(archive, firstEncrypted, entry.password) : null;
+      if (firstEncrypted && !firstData) continue;
 
       const items = [];
       let allOk = true;
-      for (const zipEntry of xlsxEntries) {
-        if (zipEntry === encryptedEntries[0]) {
+      for (const zipEntry of excelEntries) {
+        if (zipEntry === firstEncrypted) {
           items.push({ zipEntry, data: firstData });
           continue;
         }
@@ -250,14 +252,14 @@ function processEtmallFile({ filename, bytes, passwordEntries, usedOutputNames, 
     }
   }
 
-  if (!matchedShop || !extractedItems) {
+  if (!extractedItems) {
     return {
       outputs: [],
       errors: [
         {
           sourceLabel: filename,
           code: 'WRONG_PASSWORD',
-          reason: '密碼本中沒有相符的東森 ZIP 解壓密碼',
+          reason: `密碼本中沒有相符的${platform.label} ZIP 解壓密碼`,
         },
       ],
     };
@@ -269,12 +271,23 @@ function processEtmallFile({ filename, bytes, passwordEntries, usedOutputNames, 
   for (const { zipEntry, data } of extractedItems) {
     const innerBaseName = extractBaseName(zipEntry.filename);
     const sourceLabel = `${filename} / ${innerBaseName}`;
+    if (platform.id !== 'etmall') {
+      const result = processWorkbook({
+        platform, filename: innerBaseName, bytes: data, passwordEntries, usedOutputNames, now,
+        sourceLabel, archiveName: filename, archiveShop: matchedShop, archiveEncryption: encryptionType,
+      });
+      outputs.push(...result.outputs);
+      errors.push(...result.errors);
+      continue;
+    }
+    const extension = getExtension(innerBaseName);
+    const format = extension === '.xls' ? 'XLS' : 'XLSX';
     try {
-      const inspected = inspectXlsx(data);
+      const inspected = extension === '.xls' ? inspectXls(data) : inspectXlsx(data);
       if (inspected.encrypted) {
         errors.push({
           sourceLabel,
-          code: 'INNER_XLSX_ENCRYPTED',
+          code: `INNER_${format}_ENCRYPTED`,
           reason: '內層 Excel 設有開啟密碼，超出東森本次處理規格',
         });
         continue;
@@ -282,13 +295,13 @@ function processEtmallFile({ filename, bytes, passwordEntries, usedOutputNames, 
       if (inspected.format !== 'plain') {
         errors.push({
           sourceLabel,
-          code: 'CORRUPT_INNER_XLSX',
-          reason: '內層 Excel 檔案損壞或不是有效的 .xlsx 格式',
+          code: `CORRUPT_INNER_${format}`,
+          reason: `內層 Excel 檔案損壞或不是有效的 ${extension} 格式`,
         });
         continue;
       }
 
-      const outputName = buildOutputFilename(matchedShop, usedOutputNames, now);
+      const outputName = buildEtmallOutputFilename(matchedShop, usedOutputNames, now, extension);
       outputs.push({
         sourceLabel,
         outputName,
@@ -299,7 +312,7 @@ function processEtmallFile({ filename, bytes, passwordEntries, usedOutputNames, 
     } catch (err) {
       errors.push({
         sourceLabel,
-        code: 'INNER_XLSX_ERROR',
+        code: `INNER_${format}_ERROR`,
         reason: err.message || '內層 Excel 檢查失敗',
       });
     }

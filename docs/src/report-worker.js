@@ -3,7 +3,7 @@
  *
  * Receives a single batch for one platform together with ONLY that platform's
  * password entries, processes files sequentially, reports per-file status,
- * supports mid-batch cancellation, and packs all successful .xlsx outputs into
+ * supports mid-batch cancellation, and packs the successful Excel outputs into
  * an unencrypted ZIP (Store mode) transferred back as an ArrayBuffer.
  */
 

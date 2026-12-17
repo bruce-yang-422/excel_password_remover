@@ -6,6 +6,15 @@ import { isCfbfHeader } from './cfbf.js';
 import { getExtension } from './naming.js';
 import { isZipHeader } from './zip.js';
 
+function reportPlatform(id, key, label) {
+  return {
+    id, key, label,
+    accept: '.xlsx,.xls,.zip',
+    ruleSummary: '支援 .xlsx、無開啟密碼的 .xls，以及內含 Excel 的 .zip',
+    dropHint: `拖放或選取${label}的 Excel／ZIP 報表`,
+  };
+}
+
 export const PLATFORMS = {
   shopee: {
     id: 'shopee',
@@ -20,16 +29,30 @@ export const PLATFORMS = {
     key: 'ETMall',
     label: '東森',
     accept: '.zip',
-    ruleSummary: '接受帶密碼的 .zip，自動取出內層無密碼的 .xlsx 並依店家命名',
+    ruleSummary: '接受帶密碼的 .zip，自動取出內層無密碼的 .xlsx／.xls 並依店家命名',
     dropHint: '拖放或選取東森加密 .zip 報表壓縮檔',
   },
+  momo: reportPlatform('momo', 'MOMO', 'MOMO'),
+  pchome: reportPlatform('pchome', 'PChome', 'PChome'),
+  yahoo: reportPlatform('yahoo', 'Yahoo', 'Yahoo'),
+  mo_store_plus: {
+    ...reportPlatform('mo_store_plus', 'mo_store_plus', 'ＭＯ店＋'),
+    aliases: ['MO Store Plus'],
+  },
+  coupang: reportPlatform('coupang', 'coupang', 'Coupang'),
 };
 
-export const PLATFORM_LIST = [PLATFORMS.shopee, PLATFORMS.etmall];
+export const PLATFORM_LIST = Object.values(PLATFORMS);
 
-export function getPlatformSpec(platformId) {
-  const normalized = String(platformId || '').trim().toLowerCase();
-  return PLATFORMS[normalized] || null;
+function comparablePlatformName(name) {
+  return String(name || '').trim().normalize('NFKC').toLowerCase();
+}
+
+export function getPlatformSpec(name) {
+  const normalized = comparablePlatformName(name);
+  return PLATFORM_LIST.find(({ id, key, label, aliases = [] }) =>
+    [id, key, label, ...aliases].some((candidate) => comparablePlatformName(candidate) === normalized)
+  ) || null;
 }
 
 /**
@@ -38,10 +61,11 @@ export function getPlatformSpec(platformId) {
  */
 export function getPlatformPasswordEntries(platformIndex, platformKey) {
   if (!platformIndex || typeof platformIndex !== 'object') return [];
-  const target = String(platformKey || '').trim().toLowerCase();
+  const target = getPlatformSpec(platformKey)?.id || comparablePlatformName(platformKey);
   const entries = [];
   for (const [key, records] of Object.entries(platformIndex)) {
-    if (key.trim().toLowerCase() !== target || !records || typeof records !== 'object') {
+    const platform = getPlatformSpec(key)?.id || comparablePlatformName(key);
+    if (platform !== target || !records || typeof records !== 'object') {
       continue;
     }
     for (const [password, shop] of Object.entries(records)) {
@@ -77,18 +101,11 @@ export function validateInputFile(platformId, filename, headerBytes) {
 
   const ext = getExtension(filename);
 
-  if (ext === '.xls') {
-    return {
-      valid: false,
-      code: 'UNSUPPORTED_FORMAT',
-      reason: '不支援舊版 .xls 格式（第一版僅支援蝦皮 .xlsx 與東森 .zip）',
-    };
-  }
   if (ext === '.rar' || isRarHeader(headerBytes)) {
     return {
       valid: false,
       code: 'UNSUPPORTED_FORMAT',
-      reason: '不支援 .rar 壓縮檔（第一版僅支援蝦皮 .xlsx 與東森 .zip）',
+      reason: 'RAR 壓縮檔請使用 Python／Windows 版處理',
     };
   }
 
@@ -97,7 +114,7 @@ export function validateInputFile(platformId, filename, headerBytes) {
       return {
         valid: false,
         code: 'WRONG_PLATFORM',
-        reason: '此為 .zip 檔案，請切換至「東森」分頁處理（蝦皮僅接受 .xlsx）',
+        reason: '蝦皮只接受 .xlsx 報表。若為其他平台的 ZIP，請切換到該平台處理。',
       };
     }
     if (ext !== '.xlsx') {
@@ -132,11 +149,11 @@ export function validateInputFile(platformId, filename, headerBytes) {
   }
 
   if (spec.id === 'etmall') {
-    if (ext === '.xlsx') {
+    if (ext === '.xls' || ext === '.xlsx') {
       return {
         valid: false,
         code: 'WRONG_PLATFORM',
-        reason: '此為 .xlsx 檔案，若為蝦皮報表請切換至「蝦皮」分頁（東森僅接受帶密碼的 .zip）',
+        reason: '東森報表請選取原始加密 ZIP',
       };
     }
     if (ext !== '.zip') {
@@ -163,5 +180,17 @@ export function validateInputFile(platformId, filename, headerBytes) {
     return { valid: true };
   }
 
-  return { valid: false, code: 'UNKNOWN_PLATFORM', reason: '未支援的平台' };
+  if (!['.xlsx', '.xls', '.zip'].includes(ext)) {
+    return { valid: false, code: 'INVALID_EXTENSION', reason: '請選取 .xlsx、.xls 或 .zip 報表' };
+  }
+  if (!headerBytes?.length) {
+    return { valid: false, code: 'CORRUPT_FILE', reason: '檔案沒有內容' };
+  }
+  if (ext === '.zip' && !isZipHeader(headerBytes)) {
+    return { valid: false, code: 'INVALID_HEADER', reason: '檔頭不符合 ZIP 格式' };
+  }
+  if (ext === '.xlsx' && !isCfbfHeader(headerBytes) && !isZipHeader(headerBytes)) {
+    return { valid: false, code: 'INVALID_HEADER', reason: '檔頭不符合 .xlsx 格式' };
+  }
+  return { valid: true };
 }

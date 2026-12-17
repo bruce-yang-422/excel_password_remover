@@ -3,7 +3,7 @@
  * All asset URLs resolve relative to self.registration.scope for GitHub Pages subpath support.
  */
 
-const CACHE_VERSION = 'v1.0.0';
+const CACHE_VERSION = 'v1.0.8';
 const CACHE_NAME = `excel-password-remover-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [
@@ -16,10 +16,13 @@ const PRECACHE_ASSETS = [
   './assets/icon-maskable-512.png',
   './src/ui/styles.css',
   './src/ui/app.js',
+  './src/ui/password-settings.js',
   './src/ui/pwa.js',
   './src/report-worker.js',
   './src/settings/index.js',
   './src/settings/schema.js',
+  './src/settings/book-entries.js',
+  './src/settings/csv.js',
   './src/settings/password-book-store.js',
   './src/core/index.js',
   './src/core/cfbf.js',
@@ -29,6 +32,7 @@ const PRECACHE_ASSETS = [
   './src/core/naming.js',
   './src/core/platforms.js',
   './src/core/processor.js',
+  './src/core/xls.js',
   './src/core/zip.js',
 ];
 

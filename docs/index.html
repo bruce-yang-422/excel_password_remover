@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0E8F6A">
-  <meta name="description" content="本機離線批次移除電商平台 Excel 報表密碼並依店家重新命名，支援蝦皮與東森報表。">
+  <meta name="description" content="本機離線批次處理蝦皮、東森、MOMO、PChome、Yahoo、ＭＯ店＋和 Coupang 的 Excel 報表。">
   <title>Excel 密碼移除工具｜本機批次解密</title>
   <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
@@ -31,6 +31,9 @@
         <button id="install-pwa-btn" class="btn btn-secondary btn-sm" type="button" hidden>
           安裝為應用程式
         </button>
+        <button id="open-password-settings" class="btn btn-secondary btn-sm" type="button" aria-controls="password-settings">
+          密碼本設定
+        </button>
       </div>
     </header>
 
@@ -46,68 +49,79 @@
       </div>
     </div>
 
-    <!-- Password Book Card -->
-    <section class="card settings-card" aria-labelledby="settings-heading">
+    <section id="password-settings" class="card settings-card" aria-labelledby="settings-heading" hidden>
       <div class="settings-header">
         <div class="settings-title-group">
-          <h2 id="settings-heading">密碼本設定</h2>
-          <span id="book-status-tag" class="tag tag--warn">尚未匯入</span>
+          <h2 id="settings-heading" tabindex="-1">密碼本設定</h2>
+          <span id="book-status-tag" class="tag tag--warn">尚未設定</span>
         </div>
-        <div class="settings-controls">
-          <input id="book-file-input" type="file" accept=".json,application/json" hidden>
-          <button id="import-book-btn" class="btn btn-primary btn-sm" type="button">匯入 shops_master.json</button>
-          <button id="clear-book-btn" class="btn btn-danger-ghost btn-sm" type="button" hidden>清除密碼本</button>
-        </div>
-      </div>
-
-      <div id="book-empty-hint" class="book-empty">
-        <p>首次使用請先匯入 <code>mapping/shops_master.json</code>。驗證通過後會安全儲存在本機瀏覽器的 IndexedDB，下次開啟免重複匯入。</p>
+        <button id="close-password-settings" class="btn btn-ghost btn-sm" type="button">返回批次處理</button>
       </div>
 
       <div id="book-summary" class="book-summary" hidden>
         <div class="book-meta-item">
-          <span class="meta-label">已載入日期</span>
+          <span class="meta-label">更新時間</span>
           <strong id="book-loaded-at">—</strong>
         </div>
         <div class="book-meta-item">
-          <span class="meta-label">來源檔案</span>
+          <span class="meta-label">設定來源</span>
           <strong id="book-source-name">—</strong>
         </div>
         <div class="book-meta-item book-meta-item--wide">
-          <span class="meta-label">支援平台</span>
+          <span class="meta-label">已設定的平台</span>
           <div id="book-platforms-list" class="platform-chips"></div>
         </div>
       </div>
 
       <div id="book-feedback" class="feedback-box" role="alert" hidden></div>
+
+      <div class="settings-import">
+        <div class="settings-controls">
+          <input id="book-file-input" type="file" hidden>
+          <button id="import-json-btn" class="btn btn-secondary btn-sm" type="button">匯入 JSON</button>
+          <button id="import-csv-btn" class="btn btn-secondary btn-sm" type="button">匯入 CSV</button>
+        </div>
+        <p>可匯入現有的 <code>shops_master.json</code> 或店家 CSV。成功匯入後會取代整份密碼本。</p>
+        <details>
+          <summary>CSV 欄位格式</summary>
+          <p><code>platform,shop_name,shop_id,shop_account,password</code></p>
+        </details>
+      </div>
+
+      <form id="password-entry-form"></form>
+      <template id="password-entry-template">
+        <fieldset class="password-entry-fields">
+          <legend>新增店家密碼</legend>
+          <div class="password-entry-grid">
+            <label>平台<select name="platform" required></select></label>
+            <label>店家名稱<input name="store-label" type="text" required></label>
+            <label>店家 ID<input name="store-reference" type="text" required></label>
+            <label>店家帳號<input name="merchant-code" type="text" autocapitalize="off" spellcheck="false" required></label>
+            <label>報表密碼<input name="report-key" class="report-key-input" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+          </div>
+          <div class="settings-controls">
+            <button class="btn btn-primary btn-sm" type="submit">儲存設定</button>
+            <button class="btn btn-ghost btn-sm" type="button" hidden>取消編輯</button>
+          </div>
+        </fieldset>
+      </template>
+
+      <div class="settings-header">
+        <h3 class="password-entry-title">已儲存的店家密碼</h3>
+        <button id="clear-book-btn" class="btn btn-danger-ghost btn-sm" type="button" hidden>清除密碼本</button>
+      </div>
+      <p id="book-empty-hint" class="book-empty">請新增店家密碼或匯入檔案。密碼本只儲存在這個瀏覽器。</p>
+      <ol id="password-entry-list" class="password-entry-list" role="list" aria-label="店家密碼清單"></ol>
     </section>
 
     <!-- Main Batch Processing Card -->
-    <main class="card workspace-card">
-      <!-- Platform Tabs -->
-      <div class="tabs-bar" role="tablist" aria-label="電商平台">
-        <button
-          id="tab-shopee"
-          class="tab-btn is-active"
-          type="button"
-          role="tab"
-          aria-selected="true"
-          data-platform="shopee"
-        >
-          <span class="tab-title">蝦皮 Shopee</span>
-          <span id="tab-count-shopee" class="tab-badge">0 組密碼</span>
-        </button>
-        <button
-          id="tab-etmall"
-          class="tab-btn"
-          type="button"
-          role="tab"
-          aria-selected="false"
-          data-platform="etmall"
-        >
-          <span class="tab-title">東森 ETMall</span>
-          <span id="tab-count-etmall" class="tab-badge">0 組密碼</span>
-        </button>
+    <main id="batch-workspace" class="card workspace-card">
+      <div class="platform-navigation">
+        <div id="platform-tabs" class="tabs-bar" role="tablist" aria-label="電商平台"></div>
+        <label id="platform-picker" class="platform-picker">
+          <span>電商平台</span>
+          <select id="platform-select"></select>
+        </label>
       </div>
 
       <div class="platform-rule-bar">
@@ -184,7 +198,7 @@
     </main>
 
     <footer class="app-footer">
-      <p>所有解密與 ZIP 打包皆於本機 Web Worker 完成。輸出命名格式：<code>{shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.xlsx</code></p>
+      <p>下載的 ZIP 只包含成功處理的報表，並保留原本的 <code>.xls</code> 或 <code>.xlsx</code> 副檔名。</p>
     </footer>
   </div>
 

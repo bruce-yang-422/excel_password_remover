@@ -1,3 +1,57 @@
 # 靜態網頁／GitHub Pages／PWA 版
 
-這是靜態網頁和 PWA 的開發目錄。GitHub Pages 的發布來源可選擇 `/docs`。
+本目錄包含「Excel 密碼移除工具」的靜態網頁與可離線執行 PWA，GitHub Pages 發布來源可選擇 `main` 分支的 `/docs`。
+
+## 目錄結構
+
+| 路徑 | 職責 |
+| --- | --- |
+| `docs/index.html`、`docs/src/ui/` | 平台分頁、密碼本設定、拖放選檔、批次進度與結果下載 |
+| `docs/src/settings/` | 密碼本資料驗證、JSON／CSV 匯入與 IndexedDB 本機讀寫 |
+| `docs/src/core/` | 平台規則、OLE2/CFBF、Excel 解密、ZIP 讀寫、店家比對與輸出命名（PWA 與擴充功能共用核心） |
+| `docs/src/report-worker.js` | 批次報表 Web Worker，逐檔處理、支援取消並打包 Store 模式 `解密結果.zip` |
+| `docs/manifest.webmanifest`、`docs/sw.js`、`docs/assets/` | PWA 安裝設定、圖示資源與版本化離線快取 |
+
+## 密碼本設定
+
+從頁首點「密碼本設定」，可新增、編輯或刪除店家密碼。新增時填寫平台、店家名稱、店家 ID、店家帳號和報表密碼。匯入有兩種方式。
+
+- **JSON** 可直接選取現有的 `mapping/shops_master.json`，使用 UTF-8 編碼。
+- **CSV** 支援 UTF-8 或 Big5，使用下方欄位。
+
+```csv
+platform,shop_name,shop_id,shop_account,password
+```
+
+已儲存的店家密碼依清單順序從 1 編號。點擊某筆的「編輯」會在該筆展開表單，儲存或取消後於原位置收合。成功匯入會整份取代原設定，匯入失敗會保留原設定。瀏覽器會在本機 IndexedDB 儲存讀取到的實際設定，下次開啟同一網站或 PWA 時自動載入。
+
+## 平台與檔案格式
+
+七個平台可直接在工作區切換。寬畫面顯示單列分頁，窄畫面顯示下拉選單，兩種介面都提供各平台的密碼筆數。
+
+- **蝦皮（`Shopee`，檔名含 `Order.all` 的 `.xlsx`）**
+  - ECMA-376 Agile Encryption（v4.4，AES-128/192/256 CBC/CFB，SHA-1/256/384/512）
+  - ECMA-376 Standard Encryption（v2.2/3.2/4.2，AES-128/192/256 ECB，SHA-1）
+  - 未加密 `.xlsx`（依檔名中的唯一店家帳號、店名或單一店家歸屬）
+- **東森（`ETMall`，帶密碼的 `.zip`）**
+  - PKWARE ZipCrypto（含一般 CRC 與 Data Descriptor 模式）
+  - WinZip AES-128 / AES-192 / AES-256（AE-1 / AE-2）
+  - 取出內層無密碼 `.xlsx`／`.xls`（支援多檔、子目錄、BIFF8 `.xls` 與 HTML／XML 表格 `.xls`）；若內層 Excel 亦設開啟密碼則列為失敗項目
+- **MOMO、PChome、Yahoo、ＭＯ店＋、Coupang**
+  - 各自使用所選平台的店家密碼設定。支援 `.xlsx`、無開啟密碼的 `.xls`，以及包含 Excel 的 ZIP。ZIP 可有密碼或無密碼。
+  - MOMO 輸出檔名會在時間戳前加入分類碼，例如 `A1102_2`、`C1105`。
+- **輸出壓縮檔**：無密碼 `解密結果.zip`，使用 ZIP Store 模式打包，保留原 Excel 副檔名：
+  - 一般：`{shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.{ext}`
+  - 東森：`{通路}_訂單明細_{YYYYMMDD}_{HHMMSS}_{NN}.xls`（或 `.xlsx`）
+
+RAR 與設有開啟密碼的舊版 `.xls` 可使用 Python／Windows 版。
+
+## 本機預覽
+
+於專案根目錄啟動任一靜態伺服器即可於 `http://localhost:8080/` 預覽（Service Worker 需於 `localhost` 或 `https://` 運作）：
+
+```bash
+python -m http.server 8080 --directory docs
+```
+
+如需測試 GitHub Pages 子路徑部署，可於專案根目錄執行 `python -m http.server 8080` 並開啟 `http://localhost:8080/docs/`。

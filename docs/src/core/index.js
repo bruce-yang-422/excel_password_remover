@@ -4,7 +4,9 @@
 
 export { isCfbfHeader, readCfbfStreams } from './cfbf.js';
 export { decryptXlsx, inspectXlsx, isPlainOoxml } from './excel-decrypt.js';
+export { inspectXls } from './xls.js';
 export {
+  buildEtmallOutputFilename,
   buildOutputFilename,
   extractBaseName,
   formatTimestamp,
