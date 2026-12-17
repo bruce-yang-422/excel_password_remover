@@ -45,12 +45,14 @@ flowchart LR
 
 - 從 `docs/index.html` 和 `docs/src/ui/` 封裝操作頁，直接使用 `docs/src/settings/`、`docs/src/core/`、`docs/src/report-worker.js` 和 `docs/templates/`。保留 `app/` 內的模組及資源相對路徑。解密、解壓與打包使用共用的本機 JavaScript。[網頁版程式分工](../docs/ARCHITECTURE.md#架構)
 - 擴充功能入口開啟 `app/index.html`，工作頁在執行環境初始化時略過 PWA 安裝、網站 Service Worker 註冊及網站更新提示。離線狀態由安裝包是否包含必要資源決定。操作頁、模組、圖示與四份空白範本均隨包提供。
+- 工作頁保留 `docs/index.html` 頁首下方的使用聲明及頁尾的開源聲明，說明本工具與任何電商平台無關、不需登入平台帳號、資料只在本機處理。兩處的 GitHub 原始碼連結以 `target="_blank"` 開啟新分頁，不需額外權限，也不影響離線處理。
 - 背景 Service Worker 專責工具列事件。使用者點擊後開啟獨立工作頁，工作頁建立自己的模組型 Web Worker。工作頁以 `START_BATCH` 傳入批次 ID、平台、當批檔案及該平台的密碼設定，Worker 用 `FILE_START`、`FILE_RESULT`、`FILE_CANCELLED` 與 `BATCH_COMPLETE` 回報。取消時傳 `CANCEL_BATCH`，從下一檔停止處理。
 - 工作頁保留待處理清單、進度及 ZIP。背景服務休眠或切換到其他瀏覽器分頁時，批次仍由工作頁繼續處理。[Manifest V3 遠端程式碼規則](https://developer.chrome.com/docs/extensions/develop/migrate/remote-hosted-code) · [擴充功能 Service Worker](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/basics)
 
 ### Manifest 與本機資料
 
 - Manifest 使用 `manifest_version: 3`、`version: "3.0.1"`、`version_name: "v3.0.1"`，並在 `background.service_worker` 登記 `background.js`。工具列 `action` 使用 `chrome.action.onClicked`，以 `chrome.tabs.create({ url: chrome.runtime.getURL('app/index.html') })` 開啟工作頁。第一版使用手動選檔及 Blob 下載，`permissions` 與 `host_permissions` 皆為空。 [Chrome Action API](https://developer.chrome.com/docs/extensions/reference/api/action) · [Chrome Tabs API](https://developer.chrome.com/docs/extensions/reference/api/tabs#permissions)
+- Manifest 的 `name` 使用「Excel 密碼移除工具」。`description` 說明「在瀏覽器內移除你自己 Excel 報表的開啟密碼，資料不會上傳」，不列出任何電商平台的品牌名稱，避免被誤認為假冒平台或釣魚工具。`homepage_url` 指向 GitHub 原始碼儲存庫。平台名稱只出現在工作頁的平台選單。[Chrome 線上應用程式商店計畫政策](https://developer.chrome.com/docs/webstore/program-policies/policies)
 - Manifest 的 `icons` 與 `action.default_icon` 使用 `assets/icons/` 的 16、32、48、128 像素 PNG。將共用 SVG 封裝到 `app/assets/logo.svg` 供工作頁顯示。[共用品牌素材](../assets/README.md) · [Chrome 擴充功能圖示規格](https://developer.chrome.com/docs/extensions/reference/manifest/icons)
 - 頁面、Worker 和 JavaScript 模組從安裝包載入，沿用 Manifest V3 預設的擴充功能頁面 CSP。[擴充功能頁面 CSP](https://developer.chrome.com/docs/extensions/reference/manifest/content-security-policy)
 - 驗證後將實際密碼本參數存入擴充功能頁面的 IndexedDB。下次開啟同一個擴充功能即可載入。Chrome、Edge 和 PWA 的儲存空間各自獨立，使用者在各版本分別設定或匯入。[擴充功能儲存範圍](https://developer.chrome.com/docs/extensions/develop/concepts/storage-and-cookies)
@@ -111,6 +113,7 @@ flowchart LR
 
 - 從工具列開啟工作頁籤後，確認桌面單列分頁與窄畫面選單都提供七個平台，並驗證對應的拖放提示及執行路線。
 - 透過頁首「密碼本設定」手動維護店家密碼，驗證 JSON／CSV／XLSX 匯入、英文與繁中範本下載、搜尋、平台篩選、清單序號及平台配色。
+- 工作頁顯示頁首使用聲明與頁尾開源聲明，原始碼連結可開啟。Manifest 的 `description` 不含電商平台品牌名稱，`homepage_url` 指向 GitHub 儲存庫。
 - 完整執行 [跨平台發布矩陣](#跨平台限制與發布門檻)，記錄四組結果與使用的樣本。
 - 匯入後重啟瀏覽器仍能使用原設定。重新匯入無效檔案時顯示原因，舊設定仍可用。
 - 使用一批有效與無效報表混合的測試檔，確認檔名、店家歸屬、成功／失敗數量及 ZIP 內容符合共用規格。
