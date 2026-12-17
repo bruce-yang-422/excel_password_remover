@@ -35,10 +35,8 @@ MANIFEST
 *.manifest
 *.exe
 
-# Release 二進位檔與交付內容；只追蹤公開操作說明
-Releases/**
-!Releases/
-!Releases/操作說明.md
+# 分享壓縮包
+/python/Releases/
 
 # 壓縮與發佈產物
 *.zip
@@ -50,15 +48,15 @@ Releases/**
 *.xz
 
 # 密碼本與店家原始資料（敏感）
-mapping/*.json
-mapping/*.csv
+/python/mapping/*.json
+/python/mapping/*.csv
 passwords.yaml
 
 # 執行時輸入、輸出、日誌與臨時檔
-input/**
-!input/.gitignore
-!input/*/
-!input/*/.gitkeep
+/python/input/**
+!/python/input/.gitignore
+!/python/input/*/
+!/python/input/*/.gitkeep
 output/
 temp/
 log/

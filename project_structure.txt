@@ -1,0 +1,52 @@
+📁 excel_password_remover
+├── 📁 .venv …
+├── 📂 browser-extension
+│   ├── 📝 ARCHITECTURE.md
+│   └── 📖 README.md
+├── 📂 docs
+│   ├── 📝 ARCHITECTURE.md
+│   └── 📖 README.md
+├── 📂 python
+│   ├── 📂 Releases
+│   │   └── 📦 Excel_Password_Remover_v3.0.1.rar
+│   ├── 📁 dist …
+│   ├── 📂 input
+│   │   ├── 📂 ETMall_files
+│   │   ├── 📂 MOMO_files
+│   │   ├── 📂 PChome_files
+│   │   ├── 📂 Shopee_files
+│   │   ├── 📂 Yahoo_files
+│   │   ├── 📂 coupang_files
+│   │   ├── 📂 mo_store_plus_files
+│   │   └── 📄 .gitignore
+│   ├── 📂 log
+│   ├── 📂 mapping
+│   │   └── 📋 shops_master.json
+│   ├── 📁 output …
+│   ├── 📂 scripts
+│   │   ├── 📂 password_remover
+│   │   │   ├── 🐍 __init__.py
+│   │   │   ├── 🐍 archives.py
+│   │   │   ├── 🐍 batch.py
+│   │   │   ├── 🐍 output.py
+│   │   │   ├── 🐍 password_book.py
+│   │   │   └── 🐍 workbooks.py
+│   │   ├── 📄 UnRAR.exe
+│   │   └── 🐍 excel_password_remover.py
+│   ├── 📂 temp
+│   ├── 🖼️ Excel_Password_Remover_logo.ico
+│   ├── 🎨 Excel_Password_Remover_logo.svg
+│   ├── 📄 Excel密碼移除工具_v3.0.1.spec
+│   ├── 📖 README.md
+│   ├── 💻 main.bat
+│   ├── 💻 menu.ps1
+│   ├── 📋 requirements.txt
+│   └── 📝 操作說明.md
+├── 📂 test_file
+│   └── 📦 f85dca03_20261201092832.zip
+├── 📄 .gitattributes
+├── 📄 .gitignore
+├── 📜 LICENSE
+├── 📖 README.md
+├── 📄 project_structure.txt
+└── 🐍 project_tree_generator.py

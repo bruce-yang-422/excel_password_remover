@@ -1,6 +1,14 @@
 @echo off
+setlocal
 title Excel Password Remover
+pushd "%~dp0" || exit /b 1
+set "VENV_DIR=%~dp0..\.venv"
+call :RUN_TOOL
+set "RUN_RESULT=%errorlevel%"
+popd
+exit /b %RUN_RESULT%
 
+:RUN_TOOL
 :: Check and set up the environment once at the beginning
 call :SETUP_ENVIRONMENT
 if %errorlevel% neq 0 (
@@ -20,36 +28,30 @@ echo     Checking and setting up environment...
 echo ========================================
 echo.
 
-python --version >nul 2>&1
-if errorlevel 1 (
-echo Error: Python not found, please install Python 3.7 or higher
-echo.
-echo Please visit https://www.python.org/downloads/ to download and install Python
-echo.
-echo Press any key to exit...
-pause >nul
-exit /b 1
-) else (
-echo Python environment check passed
-)
+if not exist "%VENV_DIR%\Scripts\python.exe" (
+    python --version >nul 2>&1
+    if errorlevel 1 (
+        echo Error: Python not found, please install Python 3.9 or higher
+        echo Please visit https://www.python.org/downloads/ to download and install Python
+        echo Press any key to exit...
+        pause >nul
+        exit /b 1
+    )
 
-echo.
-
-if not exist ".venv" (
-echo Creating virtual environment...
-python -m venv .venv
-if errorlevel 1 (
-echo Failed to create virtual environment
-echo Press any key to exit...
-pause >nul
-exit /b 1
-)
+    echo Creating virtual environment...
+    python -m venv "%VENV_DIR%"
+    if errorlevel 1 (
+        echo Failed to create virtual environment
+        echo Press any key to exit...
+        pause >nul
+        exit /b 1
+    )
 ) else (
-echo Virtual environment already exists
+    echo Virtual environment already exists
 )
 
 echo Activating virtual environment...
-call .venv\Scripts\activate.bat
+call "%VENV_DIR%\Scripts\activate.bat"
 
 echo Checking dependencies...
 if not exist "requirements.txt" (
@@ -149,7 +151,7 @@ exit /b 1
 echo Starting batch password removal...
 echo.
 
-python scripts/batch_password_remover.py
+python scripts/excel_password_remover.py
 if errorlevel 1 (
 echo Script execution failed
 echo Press any key to exit...

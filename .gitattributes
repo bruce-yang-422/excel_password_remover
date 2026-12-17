@@ -16,11 +16,11 @@
 *.xls binary
 
 # 將 scripts 資料夾內檔案視為文字檔
-scripts/* text eol=lf
+python/scripts/* text eol=lf
 
 # 將 input/ output/ 內檔案視為二進位檔（若含 Excel）
-input/* binary
-output/* binary
+python/input/* binary
+python/output/* binary
 
 # 強制 YAML 檔使用 UTF-8 編碼，避免中文亂碼
 *.yaml text working-tree-encoding=UTF-8

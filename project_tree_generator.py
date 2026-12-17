@@ -1,32 +1,65 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-File: project_tree_structure_generator.py
-用途: 增強版目錄樹生成器
+File: project_tree_generator.py
+用途: 專案目錄樹結構生成器
 說明: 簡單的專案目錄樹結構生成工具，建立專案資料夾結構的視覺化表示
-     將目錄樹結構儲存到 project_tree_structure.txt，適用於文件記錄和專案結構概覽
+     將目錄樹結構儲存到 project_structure.txt，適用於文件記錄和專案結構概覽
      自動掃描專案資料夾並生成層級式目錄結構
-重要提醒: 輸出檔案為根目錄的 project_tree_structure.txt
+重要提醒: 輸出檔案為根目錄的 project_structure.txt
 Authors: 楊翔志 & AI Collective
 Studio: tranquility-base
-版本: 1.1 (2025-07-14)
+版本: 1.0 (2025-09-24)
 """
 import os
 import argparse
 from pathlib import Path
 
 EXCLUDE_DIRS = {
-    '.git', '__pycache__', '.mypy_cache', '.pytest_cache', '.DS_Store', 
-    'dist', 'build', '.coverage', '.tox', '.eggs'
+    '.git', '__pycache__', '.mypy_cache', '.pytest_cache', '.ds_store',
+    '.coverage', '.tox', '.eggs'
 }
 
-SHOW_DIRS_ONLY = {
-    '.venv', '.idea', '.vscode', 'env', 'venv', 'node_modules'
+# 常見的開發工具、套件與相依性目錄：保留目錄名稱，但不展開內容。
+# 這些目錄通常很大，而且其內容可由套件管理器重新產生，展開後反而會
+# 淹沒真正的專案結構。
+COLLAPSE_DIRS = {
+    # 編輯器與開發工具
+    '.idea', '.vscode', '.vs', '.obsidian',
+
+    # 常見的建置、發佈及報告輸出
+    'build', 'dist', 'output', 'bin', 'obj', 'publish',
+
+    # Python
+    '.venv', 'venv', 'env', '.env', '__pypackages__',
+
+    # JavaScript / TypeScript
+    'node_modules', '.yarn', '.pnpm-store', '.pnp',
+
+    # .NET / NuGet
+    'packages',
+
+    # PHP / Ruby
+    'vendor', '.bundle',
+
+    # Dart / Flutter
+    '.dart_tool',
+
+    # Apple platforms
+    'pods', 'carthage',
 }
+
+# 使用 casefold 後比對，讓 Windows 上不同大小寫的目錄名稱也能正確處理。
+COLLAPSE_DIRS_NORMALIZED = {name.casefold() for name in COLLAPSE_DIRS}
 
 EXCLUDE_FILES = {
-    '.gitignore', '.DS_Store', 'Thumbs.db', '.env', '.env.local',
+    '.ds_store', 'thumbs.db', '.env', '.env.local',
     '.coverage', '.pyc', '.pyo', '.pyd', '.log', '.tmp', '.cache'
+}
+
+PROJECT_DOTFILES = {
+    '.gitignore', '.gitattributes', '.gitmodules', '.dockerignore',
+    '.editorconfig', '.pre-commit-config.yaml',
 }
 
 def get_file_emoji(filename):
@@ -105,27 +138,34 @@ def get_file_emoji(filename):
 
 def should_exclude(name, is_dir=False):
     """檢查是否應該排除此項目"""
+    name = name.casefold()
     if is_dir:
         return name in EXCLUDE_DIRS
-    else:
-        return name in EXCLUDE_FILES or name.startswith('.') and name not in ['.env', '.gitignore']
+    return name in EXCLUDE_FILES or (name.startswith('.') and name not in PROJECT_DOTFILES)
+
+def should_collapse_dir(name):
+    """判斷目錄是否只顯示名稱、不遞迴展開。"""
+    return name.casefold() in COLLAPSE_DIRS_NORMALIZED
 
 def group_files_by_extension(files):
     """將檔案按副檔名分組，重要檔案類型不省略"""
     # 重要檔案類型：腳本類和環境配置類
     IMPORTANT_EXTENSIONS = {
-        '.py', '.js', '.ts', '.jsx', '.tsx', '.sh', '.bat', '.cmd', '.ps1',
+        '.py', '.cs', '.js', '.ts', '.jsx', '.tsx', '.sh', '.bat', '.cmd', '.ps1',
         '.json', '.yaml', '.yml', '.toml', '.env', '.config', '.conf', '.cfg', '.ini'
     }
     
+    result = []
     groups = {}
     for file in files:
+        if file.casefold() in PROJECT_DOTFILES:
+            result.append(file)
+            continue
         ext = os.path.splitext(file)[1].lower()
         if ext not in groups:
             groups[ext] = []
         groups[ext].append(file)
     
-    result = []
     for ext, file_list in groups.items():
         if ext in IMPORTANT_EXTENSIONS:
             # 重要檔案類型全部列出
@@ -168,7 +208,7 @@ def print_tree(root, prefix="", file=None, show_size=False, max_depth=None, curr
             path = os.path.join(root, entry)
             if os.path.isdir(path):
                 # 檢查是否為只顯示目錄的特殊目錄
-                if entry in SHOW_DIRS_ONLY:
+                if should_collapse_dir(entry):
                     directories.append(entry)
                 elif not should_exclude(entry, True):
                     directories.append(entry)
@@ -198,12 +238,14 @@ def print_tree(root, prefix="", file=None, show_size=False, max_depth=None, curr
             
             # 準備顯示文字
             if os.path.isdir(path):
-                # 目錄圖示
-                if entry in SHOW_DIRS_ONLY:
-                    emoji = "📁"
-                else:
-                    emoji = "📂"
-                display_text = f"{emoji} {entry}"
+                collapsed = should_collapse_dir(entry)
+                depth_limited = max_depth is not None and current_depth + 1 >= max_depth
+                has_hidden_contents = collapsed or (
+                    depth_limited and any(count_items(path, max_depth=1))
+                )
+                emoji = "📁" if has_hidden_contents else "📂"
+                suffix = " …" if has_hidden_contents else ""
+                display_text = f"{emoji} {entry}{suffix}"
             else:
                 # 檔案圖示
                 emoji = get_file_emoji(entry)
@@ -217,7 +259,7 @@ def print_tree(root, prefix="", file=None, show_size=False, max_depth=None, curr
             file.write(prefix + connector + display_text + "\n")
             
             # 如果是目錄且不在只顯示目錄的清單中，遞歸處理
-            if os.path.isdir(path) and entry not in SHOW_DIRS_ONLY:
+            if os.path.isdir(path) and not should_collapse_dir(entry):
                 extension = "    " if idx == len(all_entries) - 1 else "│   "
                 print_tree(path, prefix + extension, file, show_size, max_depth, current_depth + 1)
                 
@@ -238,7 +280,7 @@ def count_items(root, max_depth=None, current_depth=0):
         for entry in os.listdir(root):
             path = os.path.join(root, entry)
             if os.path.isdir(path):
-                if entry in SHOW_DIRS_ONLY:
+                if should_collapse_dir(entry):
                     dirs += 1
                 elif not should_exclude(entry, True):
                     dirs += 1
@@ -255,7 +297,7 @@ def count_items(root, max_depth=None, current_depth=0):
 
 def main():
     parser = argparse.ArgumentParser(description='生成目錄樹結構')
-    parser.add_argument('-o', '--output', default='project_tree_structure.txt', help='輸出檔案名稱')
+    parser.add_argument('-o', '--output', default='project_structure.txt', help='輸出檔案名稱')
     parser.add_argument('-s', '--size', action='store_true', help='顯示檔案大小')
     parser.add_argument('-d', '--depth', type=int, help='最大深度限制')
     parser.add_argument('-p', '--path', default='.', help='指定掃描路徑')

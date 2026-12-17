@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['scripts\\batch_password_remover.py'],
+    ['scripts/excel_password_remover.py'],
     pathex=[],
     binaries=[],
     # shops_master.json 需要可獨立更新，因此放在 EXE 旁的 mapping 目錄，不內嵌到 EXE。
@@ -23,7 +23,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='Excel密碼移除工具_v3',
+    name='Excel密碼移除工具_v3.0.1',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -36,5 +36,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['Excel_Password_Remover.ico'],
+    icon=['Excel_Password_Remover_logo.ico'],
 )
