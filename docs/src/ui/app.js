@@ -16,6 +16,7 @@ import { initPwaController } from './pwa.js';
 // DOM references
 // ---------------------------------------------------------------------------
 
+const batchWorkspace = document.getElementById('batch-workspace');
 const platformTabs = document.getElementById('platform-tabs');
 const platformPicker = document.getElementById('platform-picker');
 const platformSelect = document.getElementById('platform-select');
@@ -184,7 +185,9 @@ function renderPasswordBook() {
     const count = getActivePlatformPasswordCount(id);
     const labelWithCount = `${label}（${count} 組密碼）`;
     const button = el.tabButtons[index];
-    button.querySelector('.tab-badge').textContent = count > 99 ? '99+' : String(count);
+    const badge = button.querySelector('.tab-badge');
+    badge.textContent = count > 99 ? '99+' : String(count);
+    badge.classList.toggle('is-zero', count === 0);
     button.setAttribute('aria-label', labelWithCount);
     platformOptions[index].textContent = labelWithCount;
   }
@@ -196,6 +199,7 @@ function renderPlatformControls() {
   el.platformRuleText.textContent = spec.ruleSummary;
   el.dropzoneTitle.textContent = spec.dropHint;
   el.reportFileInput.accept = spec.accept;
+  batchWorkspace.dataset.platform = spec.id;
   platformPicker.dataset.platform = spec.id;
   platformSelect.value = spec.id;
   platformSelect.disabled = state.batchRunning;

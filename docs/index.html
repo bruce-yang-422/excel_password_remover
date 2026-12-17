@@ -28,7 +28,7 @@
           <span class="status-dot" aria-hidden="true"></span>
           <span id="offline-badge-text">檢查離線資源…</span>
         </span>
-        <button id="install-pwa-btn" class="btn btn-secondary btn-sm" type="button" aria-haspopup="dialog">
+        <button id="install-pwa-btn" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
           安裝為應用程式
         </button>
         <button id="open-password-settings" class="btn btn-secondary btn-sm" type="button" aria-controls="password-settings">
@@ -63,83 +63,167 @@
       </div>
     </div>
 
+    <!-- Password Book Settings View -->
     <section id="password-settings" class="card settings-card" aria-labelledby="settings-heading" hidden>
-      <div class="settings-header">
-        <div class="settings-title-group">
-          <h2 id="settings-heading" tabindex="-1">密碼本設定</h2>
-          <span id="book-status-tag" class="tag tag--warn">尚未設定</span>
+      <div class="settings-topbar">
+        <div class="settings-topbar-left">
+          <button id="close-password-settings" class="btn btn-ghost btn-sm btn-back" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            <span>返回批次處理</span>
+          </button>
+          <div class="settings-title-group">
+            <h2 id="settings-heading" tabindex="-1">密碼本設定</h2>
+            <span id="book-status-tag" class="tag tag--warn">尚未設定</span>
+          </div>
         </div>
-        <button id="close-password-settings" class="btn btn-ghost btn-sm" type="button">返回批次處理</button>
+
+        <div class="settings-topbar-actions">
+          <button id="toggle-add-entry-btn" class="btn btn-primary btn-sm" type="button" aria-expanded="false" aria-controls="settings-add-panel">
+            + 新增店家
+          </button>
+          <button id="toggle-import-panel-btn" class="btn btn-secondary btn-sm" type="button" aria-expanded="false" aria-controls="settings-import-panel">
+            匯入檔案
+          </button>
+          <button id="clear-book-btn" class="btn btn-danger-ghost btn-sm" type="button" hidden>
+            清除密碼本
+          </button>
+        </div>
       </div>
 
-      <div id="book-summary" class="book-summary" hidden>
-        <div class="book-meta-item">
-          <span class="meta-label">更新時間</span>
+      <!-- Compact Source & Update Meta Strip -->
+      <div id="book-summary" class="book-meta-strip" hidden>
+        <span class="meta-inline">
+          <span class="meta-label">最後更新</span>
           <strong id="book-loaded-at">—</strong>
-        </div>
-        <div class="book-meta-item">
+        </span>
+        <span class="meta-divider" aria-hidden="true">·</span>
+        <span class="meta-inline">
           <span class="meta-label">設定來源</span>
           <strong id="book-source-name">—</strong>
-        </div>
-        <div class="book-meta-item book-meta-item--wide">
-          <span class="meta-label">已設定的平台</span>
-          <div id="book-platforms-list" class="platform-chips"></div>
-        </div>
+        </span>
       </div>
 
       <div id="book-feedback" class="feedback-box" role="alert" hidden></div>
 
-      <div class="settings-import">
-        <div class="settings-controls">
-          <input id="book-file-input" type="file" hidden>
-          <button id="import-json-btn" class="btn btn-secondary btn-sm" type="button">匯入 JSON</button>
-          <button id="import-csv-btn" class="btn btn-secondary btn-sm" type="button">匯入 CSV</button>
-          <button id="import-xlsx-btn" class="btn btn-secondary btn-sm" type="button">匯入 XLSX</button>
+      <!-- Collapsible Panel: Import JSON / CSV / XLSX -->
+      <div id="settings-import-panel" class="settings-drawer" hidden>
+        <div class="drawer-header">
+          <div>
+            <h3>匯入密碼本檔案</h3>
+            <p class="drawer-desc">支援 JSON、CSV 或 XLSX（英文或繁中欄名皆可），匯入成功後會取代整份密碼本。</p>
+          </div>
         </div>
-        <p>CSV 和 XLSX 都接受英文或繁中欄名。成功匯入後會取代整份密碼本。</p>
-        <div class="settings-controls settings-templates" aria-label="密碼本匯入範本">
-          <span>下載空白範本</span>
-          <a href="./templates/password-book-zh-TW.xlsx" download>繁中 XLSX</a>
-          <a href="./templates/password-book-en.xlsx" download>英文 XLSX</a>
-          <a href="./templates/password-book-zh-TW.csv" download>繁中 CSV</a>
-          <a href="./templates/password-book-en.csv" download>英文 CSV</a>
+        <div class="import-layout">
+          <div class="import-block">
+            <span class="import-block-label">選擇檔案匯入</span>
+            <div class="settings-controls">
+              <input id="book-file-input" type="file" hidden>
+              <button id="import-json-btn" class="btn btn-secondary btn-sm" type="button">匯入 JSON</button>
+              <button id="import-csv-btn" class="btn btn-secondary btn-sm" type="button">匯入 CSV</button>
+              <button id="import-xlsx-btn" class="btn btn-secondary btn-sm" type="button">匯入 XLSX</button>
+            </div>
+          </div>
+
+          <div class="import-block">
+            <span class="import-block-label">下載空白範本</span>
+            <div class="settings-controls settings-templates" aria-label="密碼本匯入範本">
+              <a href="./templates/password-book-zh-TW.xlsx" download>繁中 XLSX</a>
+              <a href="./templates/password-book-en.xlsx" download>英文 XLSX</a>
+              <a href="./templates/password-book-zh-TW.csv" download>繁中 CSV</a>
+              <a href="./templates/password-book-en.csv" download>英文 CSV</a>
+            </div>
+          </div>
         </div>
-        <details>
-          <summary>查看 CSV／XLSX 欄位格式</summary>
-          <p>英文 <code>platform,shop_name,shop_id,shop_account,password</code></p>
-          <p>繁中 <code>平台,店家名稱,店家 ID,店家帳號,報表密碼</code></p>
-          <p>XLSX 讀取第一個工作表，欄名放在第 1 列。請用文字格式輸入有前導零的 ID、帳號或密碼。</p>
+
+        <details class="format-details">
+          <summary>查看 CSV／XLSX 欄位格式說明</summary>
+          <div class="format-details-body">
+            <p>英文欄名：<code>platform,shop_name,shop_id,shop_account,password</code></p>
+            <p>繁中欄名：<code>平台,店家名稱,店家 ID,店家帳號,報表密碼</code></p>
+            <p>XLSX 讀取第一個工作表，欄名放在第 1 列。有前導零的 ID、帳號或密碼請以文字格式輸入。</p>
+          </div>
         </details>
       </div>
 
-      <form id="password-entry-form"></form>
+      <!-- Collapsible Panel: Add Single Store Entry -->
+      <div id="settings-add-panel" class="settings-drawer" hidden>
+        <form id="password-entry-form"></form>
+      </div>
+
       <template id="password-entry-template">
         <fieldset class="password-entry-fields">
-          <legend>新增店家密碼</legend>
+          <legend class="entry-form-heading">新增店家密碼</legend>
           <div class="password-entry-grid">
-            <label>平台<select name="platform" required></select></label>
-            <label>店家名稱<input name="store-label" type="text" required></label>
-            <label>店家 ID<input name="store-reference" type="text" required></label>
-            <label>店家帳號<input name="merchant-code" type="text" autocapitalize="off" spellcheck="false" required></label>
-            <label>報表密碼<input name="report-key" class="report-key-input" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
-          </div>
-          <div class="settings-controls">
-            <button class="btn btn-primary btn-sm" type="submit">儲存設定</button>
-            <button class="btn btn-ghost btn-sm" type="button" hidden>取消編輯</button>
+            <label class="field-item">
+              <span class="field-label">平台</span>
+              <select name="platform" required></select>
+            </label>
+            <label class="field-item">
+              <span class="field-label">店家名稱</span>
+              <input name="store-label" type="text" placeholder="例：官方旗艦店" required>
+            </label>
+            <label class="field-item">
+              <span class="field-label">報表密碼</span>
+              <div class="password-input-wrap">
+                <input name="report-key" class="report-key-input" type="password" placeholder="輸入解密密碼" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+                <button class="password-toggle-btn" type="button" aria-label="顯示密碼" aria-pressed="false" title="顯示密碼">
+                  <svg class="icon-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg class="icon-eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                </button>
+              </div>
+            </label>
+            <label class="field-item">
+              <span class="field-label">店家 ID</span>
+              <input name="store-reference" type="text" placeholder="例：SH001" required>
+            </label>
+            <label class="field-item">
+              <span class="field-label">店家帳號</span>
+              <input name="merchant-code" type="text" placeholder="例：shop_account" autocapitalize="off" spellcheck="false" required>
+            </label>
+            <div class="field-actions">
+              <button class="btn btn-primary btn-sm" type="submit">儲存設定</button>
+              <button class="btn btn-ghost btn-sm entry-cancel-btn" type="button" hidden>取消</button>
+            </div>
           </div>
         </fieldset>
       </template>
 
-      <div class="settings-header">
-        <h3 class="password-entry-title">已儲存的店家密碼</h3>
-        <button id="clear-book-btn" class="btn btn-danger-ghost btn-sm" type="button" hidden>清除密碼本</button>
+      <!-- Directory: Filter Chips + Search + Saved Shop List -->
+      <div class="directory-section">
+        <div class="directory-toolbar">
+          <div class="directory-title-row">
+            <h3 class="password-entry-title">已儲存的店家密碼</h3>
+            <span id="password-filter-count" class="muted"></span>
+          </div>
+          <div class="search-box" id="password-search-wrap" hidden>
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="password-search-input" type="search" placeholder="搜尋店家名稱、ID 或帳號…" aria-label="搜尋店家密碼">
+          </div>
+        </div>
+
+        <div id="book-platforms-list" class="platform-filter-bar" role="group" aria-label="依平台篩選" hidden></div>
+
+        <p id="book-empty-hint" class="book-empty">尚未建立密碼本。請點擊上方「匯入檔案」或「+ 新增店家」開始設定，密碼僅儲存在此瀏覽器本機。</p>
+        <p id="password-no-match" class="book-empty" hidden>找不到符合篩選條件的店家密碼。</p>
+        <ol id="password-entry-list" class="password-entry-list" role="list" aria-label="店家密碼清單"></ol>
       </div>
-      <p id="book-empty-hint" class="book-empty">請新增店家密碼或匯入檔案。密碼本只儲存在這個瀏覽器。</p>
-      <ol id="password-entry-list" class="password-entry-list" role="list" aria-label="店家密碼清單"></ol>
     </section>
 
     <!-- Main Batch Processing Card -->
-    <main id="batch-workspace" class="card workspace-card">
+    <main id="batch-workspace" class="card workspace-card" data-platform="shopee">
       <div class="platform-navigation">
         <div id="platform-tabs" class="tabs-bar" role="tablist" aria-label="電商平台"></div>
         <label id="platform-picker" class="platform-picker">
@@ -163,7 +247,7 @@
       >
         <input id="report-file-input" type="file" multiple hidden>
         <div class="dropzone-icon" aria-hidden="true">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="17 8 12 3 7 8"/>
             <line x1="12" y1="3" x2="12" y2="15"/>
