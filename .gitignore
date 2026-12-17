@@ -116,3 +116,6 @@ __pypackages__/
 # Installer 暫存日誌
 pip-log.txt
 pip-delete-this-directory.txt
+
+# 依經理拆分的密碼本（含密碼，不可提交）
+/manager_books/
