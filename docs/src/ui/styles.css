@@ -1471,29 +1471,31 @@ code {
   margin-top: 4px;
 }
 
-.app-footer a {
-  color: var(--primary);
+.footer-source {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.github-link {
+  display: inline-flex;
+  color: var(--text-muted);
+  transition: color 0.15s ease;
+}
+
+.github-link:hover,
+.github-link:focus-visible {
+  color: var(--text);
 }
 
 /* Trust notice */
 .trust-notice {
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-strong);
-  background: var(--primary-soft);
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-  line-height: 1.6;
-}
-
-.trust-notice p {
   margin: 0;
-}
-
-.trust-notice a {
-  color: var(--primary);
-  font-weight: 600;
-  white-space: nowrap;
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
 }
 
 @media (max-width: 600px) {
