@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Excel Password Remover</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1DBF84"/>
+      <stop offset="0.55" stop-color="#0E8F6A"/>
+      <stop offset="1" stop-color="#0A5E5A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.25" cy="0.15" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E9F6F0"/>
+    </linearGradient>
+    <filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#04322C" flood-opacity="0.35"/>
+    </filter>
+    <clipPath id="sheet">
+      <rect x="146" y="266" width="220" height="140" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <!-- APP 圓角正方形底 -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+
+  <g filter="url(#shadow)">
+    <!-- 鎖扣：左腳插在鎖身裡，右腳已彈開 -->
+    <path d="M176 248V152a80 80 0 0 1 160 0V178" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round"/>
+
+    <!-- 鎖身 -->
+    <rect x="116" y="236" width="280" height="200" rx="38" fill="url(#body)"/>
+  </g>
+
+  <!-- 鎖身上的試算表 -->
+  <g clip-path="url(#sheet)">
+    <rect x="146" y="266" width="220" height="140" fill="#FFFFFF"/>
+    <rect x="146" y="266" width="220" height="35" fill="#C9EEDC"/>
+    <rect x="146" y="266" width="40" height="140" fill="#C9EEDC"/>
+    <g stroke="#0E8F6A" stroke-opacity="0.35" stroke-width="3">
+      <path d="M186 266V406M246 266V406M306 266V406"/>
+      <path d="M146 301H366M146 336H366M146 371H366"/>
+    </g>
+  </g>
+  <rect x="146" y="266" width="220" height="140" rx="14" fill="none" stroke="#0E8F6A" stroke-opacity="0.45" stroke-width="3"/>
+  <!-- 選取中的儲存格 -->
+  <rect x="246" y="336" width="60" height="35" rx="3" fill="#1DBF84" fill-opacity="0.18" stroke="#0E8F6A" stroke-width="6"/>
+  <rect x="299" y="364" width="12" height="12" rx="2" fill="#0E8F6A" stroke="#FFFFFF" stroke-width="3"/>
+
+  <!-- 版本號 V3 標籤 -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="48" width="112" height="60" rx="30" fill="#FFFFFF"/>
+  </g>
+  <g transform="translate(-12 -8)" fill="none" stroke="#0E8F6A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M80 72L93 100L106 72"/>
+    <path d="M118 72H136L126 84A10 10 0 1 1 116 98"/>
+  </g>
+
+  <!-- 密碼點點飛走：代表密碼被移除 -->
+  <g fill="#FFFFFF">
+    <circle cx="384" cy="196" r="15" opacity="0.95"/>
+    <circle cx="420" cy="156" r="11.5" opacity="0.65"/>
+    <circle cx="448" cy="122" r="8" opacity="0.38"/>
+  </g>
+
+  <!-- 署名 -->
+  <text x="462" y="480" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#FFFFFF" fill-opacity="0.85">by Bruce</text>
+</svg>

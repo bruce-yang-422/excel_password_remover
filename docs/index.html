@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E8F6A">
+  <meta name="description" content="本機離線批次移除電商平台 Excel 報表密碼並依店家重新命名，支援蝦皮與東森報表。">
+  <title>Excel 密碼移除工具｜本機批次解密</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./src/ui/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <img class="brand-logo" src="./assets/logo.svg" alt="Excel 密碼移除工具標誌" width="44" height="44">
+        <div class="brand-text">
+          <h1>Excel 密碼移除工具</h1>
+          <p class="subtitle">本機瀏覽器內完成解密、命名與打包，報表與密碼不離開裝置</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="offline-badge" class="status-pill status-pill--neutral" title="離線快取狀態">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="offline-badge-text">檢查離線資源…</span>
+        </span>
+        <button id="install-pwa-btn" class="btn btn-secondary btn-sm" type="button" hidden>
+          安裝為應用程式
+        </button>
+      </div>
+    </header>
+
+    <!-- SW Update Banner -->
+    <div id="update-banner" class="banner banner--info" role="status" hidden>
+      <div class="banner-body">
+        <strong id="update-banner-title">新版本已準備就緒</strong>
+        <span id="update-banner-desc">重新載入即可套用最新版離線資源。</span>
+      </div>
+      <div class="banner-actions">
+        <button id="reload-app-btn" class="btn btn-primary btn-sm" type="button">立即更新</button>
+        <button id="dismiss-update-btn" class="btn btn-ghost btn-sm" type="button">稍後</button>
+      </div>
+    </div>
+
+    <!-- Password Book Card -->
+    <section class="card settings-card" aria-labelledby="settings-heading">
+      <div class="settings-header">
+        <div class="settings-title-group">
+          <h2 id="settings-heading">密碼本設定</h2>
+          <span id="book-status-tag" class="tag tag--warn">尚未匯入</span>
+        </div>
+        <div class="settings-controls">
+          <input id="book-file-input" type="file" accept=".json,application/json" hidden>
+          <button id="import-book-btn" class="btn btn-primary btn-sm" type="button">匯入 shops_master.json</button>
+          <button id="clear-book-btn" class="btn btn-danger-ghost btn-sm" type="button" hidden>清除密碼本</button>
+        </div>
+      </div>
+
+      <div id="book-empty-hint" class="book-empty">
+        <p>首次使用請先匯入 <code>mapping/shops_master.json</code>。驗證通過後會安全儲存在本機瀏覽器的 IndexedDB，下次開啟免重複匯入。</p>
+      </div>
+
+      <div id="book-summary" class="book-summary" hidden>
+        <div class="book-meta-item">
+          <span class="meta-label">已載入日期</span>
+          <strong id="book-loaded-at">—</strong>
+        </div>
+        <div class="book-meta-item">
+          <span class="meta-label">來源檔案</span>
+          <strong id="book-source-name">—</strong>
+        </div>
+        <div class="book-meta-item book-meta-item--wide">
+          <span class="meta-label">支援平台</span>
+          <div id="book-platforms-list" class="platform-chips"></div>
+        </div>
+      </div>
+
+      <div id="book-feedback" class="feedback-box" role="alert" hidden></div>
+    </section>
+
+    <!-- Main Batch Processing Card -->
+    <main class="card workspace-card">
+      <!-- Platform Tabs -->
+      <div class="tabs-bar" role="tablist" aria-label="電商平台">
+        <button
+          id="tab-shopee"
+          class="tab-btn is-active"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-platform="shopee"
+        >
+          <span class="tab-title">蝦皮 Shopee</span>
+          <span id="tab-count-shopee" class="tab-badge">0 組密碼</span>
+        </button>
+        <button
+          id="tab-etmall"
+          class="tab-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-platform="etmall"
+        >
+          <span class="tab-title">東森 ETMall</span>
+          <span id="tab-count-etmall" class="tab-badge">0 組密碼</span>
+        </button>
+      </div>
+
+      <div class="platform-rule-bar">
+        <span class="rule-label">處理規則</span>
+        <span id="platform-rule-text"></span>
+      </div>
+
+      <!-- Dropzone -->
+      <div
+        id="dropzone"
+        class="dropzone"
+        tabindex="0"
+        role="button"
+        aria-label="拖放或選取報表檔案"
+      >
+        <input id="report-file-input" type="file" multiple hidden>
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <p id="dropzone-title" class="dropzone-title">拖放檔案至此，或點擊選取多個報表</p>
+        <p id="dropzone-subtitle" class="dropzone-subtitle">支援一次選取多個檔案，單檔異常時會自動略過並繼續處理其餘檔案</p>
+      </div>
+
+      <!-- Action Toolbar -->
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button id="start-batch-btn" class="btn btn-primary" type="button" disabled>
+            開始處理
+          </button>
+          <button id="cancel-batch-btn" class="btn btn-warning" type="button" hidden>
+            取消剩餘檔案
+          </button>
+          <button id="download-zip-btn" class="btn btn-success" type="button" disabled>
+            下載 解密結果.zip
+          </button>
+        </div>
+        <div class="toolbar-right">
+          <button id="clear-batch-btn" class="btn btn-ghost" type="button" disabled>
+            清除本批
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress & Summary -->
+      <div id="progress-section" class="progress-section" hidden>
+        <div class="progress-header">
+          <span id="progress-label">待開始</span>
+          <span id="progress-stats" class="progress-stats"></span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-container">
+          <div id="progress-bar-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div id="batch-summary-notice" class="batch-notice" hidden></div>
+      </div>
+
+      <!-- Queue & Results List -->
+      <div id="file-list-section" class="file-list-section" hidden>
+        <div class="list-header">
+          <h3>批次檔案清單 <span id="file-count-label" class="muted"></span></h3>
+          <span id="batch-context-label" class="muted"></span>
+        </div>
+        <ul id="file-list" class="file-list" aria-live="polite"></ul>
+      </div>
+
+      <!-- Dedicated Failure Summary -->
+      <div id="failure-panel" class="failure-panel" hidden>
+        <h3>失敗項目摘要</h3>
+        <ul id="failure-list" class="failure-list"></ul>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <p>所有解密與 ZIP 打包皆於本機 Web Worker 完成。輸出命名格式：<code>{shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.xlsx</code></p>
+    </footer>
+  </div>
+
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>

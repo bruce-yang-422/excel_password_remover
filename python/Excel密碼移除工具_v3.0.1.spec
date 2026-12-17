@@ -1,5 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+from pathlib import Path
+
+
+shared_assets = Path(SPECPATH).resolve().parent / 'assets'
 
 a = Analysis(
     ['scripts/excel_password_remover.py'],
@@ -36,5 +40,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['Excel_Password_Remover_logo.ico'],
+    icon=[str(shared_assets / 'Excel_Password_Remover_logo.ico')],
 )

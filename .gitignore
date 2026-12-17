@@ -102,6 +102,7 @@ Desktop.ini
 *.p12
 
 # 套件管理、工具與編輯器的本機設定
+node_modules/
 .pypirc
 .pdm.toml
 .pdm-python

@@ -1,9 +1,28 @@
 📁 excel_password_remover
 ├── 📁 .venv …
+├── 📂 assets
+│   ├── 🖼️ Excel_Password_Remover_logo.ico
+│   ├── 🎨 Excel_Password_Remover_logo.svg
+│   ├── 📖 README.md
+│   ├── 📄 build-icons.mjs
+│   ├── 📋 package-lock.json
+│   └── 📋 package.json
 ├── 📂 browser-extension
+│   ├── 📂 assets
+│   │   └── 📂 icons
+│   │       ├── 🖼️ icon-16.png
+│   │       ├── 🖼️ icon-32.png
+│   │       ├── 🖼️ icon-48.png
+│   │       ├── 🖼️ icon-128.png
+│   │       └── 🎨 logo.svg
 │   ├── 📝 ARCHITECTURE.md
 │   └── 📖 README.md
 ├── 📂 docs
+│   ├── 📂 assets
+│   │   └── 📂 icons
+│   │       ├── 🖼️ icon-192.png
+│   │       ├── 🖼️ icon-512.png
+│   │       └── 🎨 logo.svg
 │   ├── 📝 ARCHITECTURE.md
 │   └── 📖 README.md
 ├── 📂 python
@@ -34,8 +53,6 @@
 │   │   ├── 📄 UnRAR.exe
 │   │   └── 🐍 excel_password_remover.py
 │   ├── 📂 temp
-│   ├── 🖼️ Excel_Password_Remover_logo.ico
-│   ├── 🎨 Excel_Password_Remover_logo.svg
 │   ├── 📄 Excel密碼移除工具_v3.0.1.spec
 │   ├── 📖 README.md
 │   ├── 💻 main.bat

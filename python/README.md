@@ -1,6 +1,6 @@
 # Excel 密碼移除工具
 
-<img src="Excel_Password_Remover_logo.svg" alt="Excel 密碼移除工具標誌" width="96">
+<img src="../assets/Excel_Password_Remover_logo.svg" alt="Excel 密碼移除工具標誌" width="96">
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.9%2B-green.svg)
@@ -123,7 +123,7 @@ python scripts\excel_password_remover.py
 
 ## 封裝
 
-在 `python/` 內執行以下指令。
+在 `python/` 內執行以下指令。PyInstaller 會將 [共用 ICO](../assets/Excel_Password_Remover_logo.ico) 嵌入執行檔。
 
 ```powershell
 ..\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --distpath dist --workpath build "Excel密碼移除工具_v3.0.1.spec"
