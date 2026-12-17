@@ -45,7 +45,7 @@ flowchart LR
 2. JSON 匯入可直接使用 `mapping/shops_master.json`。CSV 使用 `platform,shop_name,shop_id,shop_account,password` 欄位。[匯入欄位與編碼](README.md#密碼本設定)
 3. 將解析後的 `platform_index` 與店家資料存入 IndexedDB。下次開啟同一網站或 PWA 時自動載入。
 4. 成功匯入會整份取代原設定。匯入失敗會保留原設定並顯示原因。設定頁顯示儲存時間與各平台的密碼筆數，店家密碼清單依顯示順序從 1 編號，並以不同色條、底色和平台名稱區分平台。使用者也可清除整份密碼本。
-5. 新增和編輯表單都關閉自動完成，並標示欄位用途以減少密碼管理器提示。報表密碼以圓點遮罩。
+5. 新增和編輯表單都關閉自動完成。Chrome 內建的 Google 密碼管理工具可辨識登入密碼欄位，因此在 Chrome 中以圓點遮罩的一般文字欄位接收報表密碼。表單也提供第三方密碼管理器的忽略標記。[Chromium 密碼管理工具說明](https://chromium.googlesource.com/chromium/src.git/%2Bshow/refs/heads/lkgr/docs/security/faq.md#TOC-Why-does-the-Password-Manager-ignore-autocomplete-off-for-password-fields-)
 
 ### 平台分頁與處理規則
 
