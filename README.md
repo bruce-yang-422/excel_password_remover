@@ -1,46 +1,221 @@
-# Excel 密碼移除工具
+<p align="center">
+  <img src="assets/Excel_Password_Remover_logo.svg" alt="Excel 密碼移除工具標誌" width="120">
+</p>
 
-<img src="assets/Excel_Password_Remover_logo.svg" alt="Excel 密碼移除工具標誌" width="96">
+<h1 align="center">Excel 密碼移除工具</h1>
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Version](https://img.shields.io/badge/version-v3-orange.svg)
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/version-v3.0.1-orange.svg" alt="Version v3.0.1">
+  <img src="https://img.shields.io/badge/python-3.9%2B-green.svg" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/PWA-offline%20ready-0E8F6A.svg" alt="PWA">
+  <a href="https://excel-unlock.stack-base.com/"><img src="https://img.shields.io/badge/web-excel--unlock.stack--base.com-0E8F6A.svg" alt="網頁版"></a>
+</p>
 
-批次移除**你自己的** Excel 報表開啟密碼。電商賣家從後台下載的訂單、對帳報表通常會加上密碼，本工具依照你事先整理的密碼本，一次解開整批報表，依店家自動命名並打包。
+<p align="center">
+  <strong>繁體中文</strong> ｜ <a href="README-en.md">English</a>
+</p>
+
+批次移除**你自己的** Excel 報表開啟密碼。電商賣家從後台下載的訂單、對帳報表通常會加上密碼，本工具依照你事先整理的密碼本逐一嘗試，一次解開整批報表，再依店家資料自動命名並輸出。
 
 **網頁版：<https://excel-unlock.stack-base.com/>**
 
 ## 這個工具會做什麼、不會做什麼
 
-- **只用你提供的密碼**：依密碼本逐一嘗試，不會破解或猜測未知密碼。
-- **完全在本機處理**：網頁版在瀏覽器內解密，沒有後端伺服器，報表與密碼不會上傳；密碼本只存在你這台裝置的瀏覽器。
-- **不需要登入**：不會要求你輸入任何電商平台或 Google 帳號。
+- **只用你提供的密碼**：依密碼本逐一嘗試，不會暴力破解或猜測未知密碼。
+- **完全在本機處理**：網頁版在瀏覽器內解密，沒有後端伺服器，報表與密碼不會上傳；密碼本只存在該裝置瀏覽器的 IndexedDB。
+- **不需要登入**：不會要求輸入任何電商平台或 Google 帳號。
 - **與任何電商平台無關**：這是開源的個人專案，未獲任何平台授權或背書。
 
 請只處理你有權存取的檔案。
 
 ## 版本
 
-| 版本 | 適合 | 說明 |
+| 版本 | 適合對象 | 說明 |
 | --- | --- | --- |
-| [網頁／PWA 版](docs/README.md) | 大多數人 | 開網頁即可使用，可安裝成應用程式並離線執行 |
-| [Python／Windows 版](python/README.md) | 需要處理 RAR 或大量檔案 | 原始碼、Windows 執行檔與分享壓縮包，[操作說明](python/操作說明.md) |
-| [Chrome／Edge 擴充功能版](browser-extension/README.md) | 開發中 | 瀏覽器擴充功能的開發規格與素材 |
+| [網頁／PWA 版](docs/README.md) | 大多數使用者 | 開網頁即可使用，可安裝成應用程式並離線執行；支援 macOS 與 Windows 的 Chrome、Edge |
+| [Python／Windows 版](python/README.md) | 需要處理 RAR 或加密 `.xls` | 原始碼、Windows 執行檔與分享壓縮包，另附 [操作說明](python/操作說明.md) |
+| [Chrome／Edge 擴充功能版](browser-extension/README.md) | 開發中 | 目前只有 [開發規格](browser-extension/ARCHITECTURE.md) 與圖示素材 |
 
-三個版本共用 [品牌素材與圖示產生工具](assets/README.md)。
+## 支援的平台
 
-## 支援的加密
+七個電商平台各自對應密碼本中的 `platform_index` 鍵值（比對時忽略大小寫）：
 
-| 檔案 | 加密方式 |
+| 平台 | 密碼本鍵值 | 輸入格式與規則 |
+| --- | --- | --- |
+| 蝦皮 | `Shopee` | 檔名含 `Order.all` 的 `.xlsx` |
+| 東森 | `ETMall` | 帶密碼的 `.zip`，取出內層無密碼的 `.xls`／`.xlsx` |
+| MOMO | `MOMO` | `.xlsx`、`.xls`、內含 Excel 的壓縮檔；輸出檔名保留分類碼（如 `A1102_2`、`C1105`） |
+| PChome | `PChome` | `.xlsx`、`.xls`、內含 Excel 的壓縮檔 |
+| Yahoo | `Yahoo` | `.xlsx`、`.xls`、內含 Excel 的壓縮檔 |
+| ＭＯ店＋ | `mo_store_plus` | `.xlsx`、`.xls`、內含 Excel 的壓縮檔 |
+| Coupang | `coupang` | `.xlsx`、`.xls`、內含 Excel 的壓縮檔 |
+
+## 支援的加密格式
+
+| 檔案 | 加密方式 | 網頁版 | Python 版 |
+| --- | --- | :---: | :---: |
+| `.xlsx` | ECMA-376 Agile／Standard Encryption（AES） | ✅ | ✅ |
+| `.xls` | 舊版 RC4／XOR 加密 | 僅限無密碼檔案 | ✅ |
+| `.zip` | PKWARE ZipCrypto | ✅ | ✅ |
+| `.zip` | WinZip AES-128／192／256 | ✅ | — |
+| `.rar` | RAR 加密壓縮檔 | — | ✅ |
+
+不支援 `.xlsb`、`.ods` 與雲端試算表連結。
+
+## 運作流程
+
+```mermaid
+flowchart LR
+    Book["密碼本<br/>platform_index"] --> Try
+    Input["報表<br/>.xlsx / .xls / .zip / .rar"] --> Select["依平台分流"]
+    Select --> Try["以該平台密碼逐一嘗試"]
+    Try -->|"解開"| Shop["以成功的密碼<br/>對應店家"]
+    Try -->|"無密碼"| Match["依檔名比對店家帳號、店名<br/>或平台唯一店家"]
+    Try -->|"全部失敗"| Fail["列為失敗並記錄原因"]
+    Shop --> Name["依店家資料命名"]
+    Match --> Name
+    Name --> Out["網頁版：解密結果 ZIP<br/>Python 版：output/ 資料夾"]
+```
+
+- 每個檔案獨立處理，單檔失敗不影響其他檔案。
+- 原始檔案不會被修改或刪除。
+- 同名結果以流水號 `NN` 區隔，不會互相覆蓋。
+
+## 快速開始
+
+### 網頁／PWA 版
+
+1. 開啟 <https://excel-unlock.stack-base.com/>（想離線使用時，點頁首「安裝為應用程式」）。
+2. 從頁首「密碼本設定」手動新增店家，或匯入 `shops_master.json`、CSV、XLSX。
+3. 選擇平台分頁，拖入或選取報表後開始處理。
+4. 下載 `解密結果_{YYYYMMDD}_{HHMM}_{識別碼}.zip`。
+
+### Python／Windows 版（Release）
+
+Release 版支援 Windows 10/11，不需安裝 Python 或 WinRAR。
+
+1. 解壓縮 `Excel_Password_Remover_v3.0.1.rar`。
+2. 將密碼本放在執行檔同層的 `mapping/shops_master.json`。
+3. 將報表放入對應的 `input/<平台>_files/` 資料夾。
+4. 雙擊 `Excel密碼移除工具_v3.0.1.exe`，在 `output/` 取得結果，在 `log/` 查看日誌。
+
+### Python 版（從原始碼執行）
+
+需要 Windows 10/11 與 Python 3.9 以上。在 `python/` 目錄內執行：
+
+```powershell
+python -m venv ..\.venv
+..\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts\excel_password_remover.py
+```
+
+也可以直接執行 `python/main.bat` 或 `python/menu.ps1`，兩者會優先使用儲存庫根目錄的 `.venv/`，並在缺少套件時自動安裝。
+
+## 密碼本格式
+
+JSON 密碼本以 `platform_index` 依平台分組，鍵為報表密碼，值為對應的店家資料：
+
+```json
+{
+  "platform_index": {
+    "Shopee": {
+      "<報表密碼>": {
+        "shop_name": "<店家名稱>",
+        "shop_id": "<店家 ID>",
+        "shop_account": "<店家帳號>"
+      }
+    }
+  }
+}
+```
+
+網頁版另可匯入 CSV（UTF-8 或 Big5）與無密碼的 XLSX（讀取第一張工作表），欄名可用英文或繁中，也能逐欄混用：
+
+| 英文 | 繁中 |
 | --- | --- |
-| `.xlsx` | Office 標準加密（ECMA-376 Agile／Standard，AES） |
-| `.xls` | 舊版 RC4／XOR 加密（網頁版僅接受無密碼的 `.xls`） |
-| `.zip` | ZipCrypto 加密的壓縮檔，內含 Excel；網頁版另支援 WinZip AES |
-| `.rar` | RAR 加密壓縮檔（僅 Python 版） |
+| `platform` | 平台 |
+| `shop_name` | 店家名稱 |
+| `shop_id` | 店家 ID |
+| `shop_account` | 店家帳號 |
+| `password` | 報表密碼 |
+
+空白範本位於 [`docs/templates/`](docs/templates/)，也可以在密碼本設定頁直接下載。
+
+## 輸出命名
+
+| 版本 | 對象 | 檔名格式 |
+| --- | --- | --- |
+| 網頁版 | 結果壓縮檔 | `解密結果_{YYYYMMDD}_{HHMM}_{識別碼}.zip` |
+| 網頁版 | 一般報表 | `{shop_name}_{shop_id}_{shop_account}_{NN}_{YYYYMMDD}_{HHMM}_{識別碼}.{ext}` |
+| 網頁版 | 東森報表 | `{shop_name}_訂單明細_{NN}_{YYYYMMDD}_{HHMM}_{識別碼}.{ext}` |
+| Python 版 | 一般報表 | `{shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.{ext}` |
+| Python 版 | MOMO 報表 | `{shop_name}_{shop_id}_{shop_account}_{momo_category}_{YYYYMMDD_HHMMSS}_{NN}.{ext}` |
+
+網頁版的外層 ZIP 與包內報表共用批次開始時的本機日期、時分與 7 碼十六進位雜湊識別碼；MOMO 報表會在流水號前加上分類碼。所有版本都保留原本的 `.xls` 或 `.xlsx` 副檔名。
+
+## 專案結構
+
+```text
+excel_password_remover/
+├── assets/                        # 三個版本共用的 Logo（SVG／ICO）與圖示產生工具
+│   ├── Excel_Password_Remover_logo.svg
+│   ├── Excel_Password_Remover_logo.ico
+│   └── build-icons.mjs
+├── docs/                          # 網頁／PWA 版（GitHub Pages 發布來源）
+│   ├── index.html
+│   ├── manifest.webmanifest
+│   ├── sw.js                      # Service Worker 離線快取
+│   ├── templates/                 # 英文與繁中的 CSV／XLSX 密碼本範本
+│   └── src/
+│       ├── core/                  # 平台規則、Excel 解密、ZIP 讀寫、命名（與擴充功能共用）
+│       ├── settings/              # 密碼本驗證、匯入與 IndexedDB 存取
+│       ├── ui/                    # 操作介面、密碼本設定頁、PWA 安裝
+│       └── report-worker.js       # 批次處理的 Web Worker
+├── python/                        # Python／Windows 版
+│   ├── input/<平台>_files/        # 各平台的待處理檔案
+│   ├── scripts/
+│   │   ├── excel_password_remover.py
+│   │   └── password_remover/      # 批次流程、密碼本、壓縮檔、Excel 解密、輸出
+│   ├── Excel密碼移除工具_v3.0.1.spec
+│   ├── main.bat
+│   ├── menu.ps1
+│   └── requirements.txt
+├── browser-extension/             # Chrome／Edge 擴充功能（開發規格與圖示）
+└── LICENSE
+```
+
+## 開發
+
+**本機預覽網頁版**（Service Worker 需在 `localhost` 或 `https://` 下才能運作）：
+
+```bash
+python -m http.server 8080 --directory docs
+```
+
+接著開啟 `http://localhost:8080/`。
+
+**重新產生瀏覽器版圖示**（更新 `assets/` 的 Logo 後執行）：
+
+```sh
+cd assets
+npm ci
+npm run build:icons
+```
+
+**封裝 Python 版執行檔**（在 `python/` 目錄內執行，PyInstaller 會內嵌 `UnRAR.exe` 與共用 ICO）：
+
+```powershell
+..\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --distpath dist --workpath build "Excel密碼移除工具_v3.0.1.spec"
+```
+
+架構與驗收規格請見 [網頁／PWA 版企劃書](docs/ARCHITECTURE.md) 與 [擴充功能開發規格](browser-extension/ARCHITECTURE.md)。
 
 ## 安全提醒
 
-密碼本（`shops_master.json` 或匯入的 CSV／XLSX）與解密後的報表都是敏感資料，請勿上傳到公開位置或提交到 Git。
+密碼本（`shops_master.json` 或匯入的 CSV／XLSX）與解密後的報表都屬於敏感資料，請勿上傳到公開位置，也不要提交到 Git。`.gitignore` 已排除 `python/mapping/` 的密碼本以及 `input/`、`output/`、`log/` 等執行資料。
 
 ## 授權
 
-採用 [MIT License](LICENSE)。
+本專案採用 [MIT License](LICENSE)。

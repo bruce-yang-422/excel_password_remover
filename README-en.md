@@ -1,0 +1,221 @@
+<p align="center">
+  <img src="assets/Excel_Password_Remover_logo.svg" alt="Excel Password Remover logo" width="120">
+</p>
+
+<h1 align="center">Excel Password Remover</h1>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/version-v3.0.1-orange.svg" alt="Version v3.0.1">
+  <img src="https://img.shields.io/badge/python-3.9%2B-green.svg" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/PWA-offline%20ready-0E8F6A.svg" alt="PWA">
+  <a href="https://excel-unlock.stack-base.com/"><img src="https://img.shields.io/badge/web-excel--unlock.stack--base.com-0E8F6A.svg" alt="Web app"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">繁體中文</a> ｜ <strong>English</strong>
+</p>
+
+Batch-remove open passwords from **your own** Excel reports. E-commerce seller dashboards often password-protect the order and settlement reports you download. This tool tries each password in a password book you maintain, unlocks the whole batch at once, and renames every file after the shop it belongs to.
+
+**Web app: <https://excel-unlock.stack-base.com/>**
+
+## What it does — and what it doesn't
+
+- **Uses only the passwords you supply.** It works through your password book; it never brute-forces or guesses unknown passwords.
+- **Runs entirely on your device.** The web app decrypts in the browser with no backend server, so reports and passwords are never uploaded. The password book lives only in that browser's IndexedDB.
+- **No sign-in required.** It never asks for any marketplace or Google account.
+- **Not affiliated with any marketplace.** This is an open-source personal project, not authorized or endorsed by any platform.
+
+Only process files you are authorized to access.
+
+## Editions
+
+| Edition | Best for | Notes |
+| --- | --- | --- |
+| [Web / PWA](docs/README.md) | Most users | Runs in the browser; installable as an app and works offline. Targets Chrome and Edge on macOS and Windows |
+| [Python / Windows](python/README.md) | RAR archives or encrypted `.xls` files | Source code, a standalone Windows executable, and a release archive. See the [user guide (Chinese)](python/操作說明.md) |
+| [Chrome / Edge extension](browser-extension/README.md) | In development | Currently contains only the [design spec (Chinese)](browser-extension/ARCHITECTURE.md) and icon assets |
+
+## Supported marketplaces
+
+Each of the seven marketplaces maps to a key under `platform_index` in the password book (matched case-insensitively):
+
+| Marketplace | Password book key | Accepted input |
+| --- | --- | --- |
+| Shopee | `Shopee` | `.xlsx` files whose names contain `Order.all` |
+| ETMall | `ETMall` | Password-protected `.zip`; the unprotected `.xls`/`.xlsx` inside is extracted |
+| MOMO | `MOMO` | `.xlsx`, `.xls`, or archives containing Excel files; output names keep the category code (e.g. `A1102_2`, `C1105`) |
+| PChome | `PChome` | `.xlsx`, `.xls`, or archives containing Excel files |
+| Yahoo | `Yahoo` | `.xlsx`, `.xls`, or archives containing Excel files |
+| MO Store Plus | `mo_store_plus` | `.xlsx`, `.xls`, or archives containing Excel files |
+| Coupang | `coupang` | `.xlsx`, `.xls`, or archives containing Excel files |
+
+## Supported encryption
+
+| File | Encryption | Web | Python |
+| --- | --- | :---: | :---: |
+| `.xlsx` | ECMA-376 Agile / Standard Encryption (AES) | ✅ | ✅ |
+| `.xls` | Legacy RC4 / XOR | Unprotected files only | ✅ |
+| `.zip` | PKWARE ZipCrypto | ✅ | ✅ |
+| `.zip` | WinZip AES-128 / 192 / 256 | ✅ | — |
+| `.rar` | Encrypted RAR archives | — | ✅ |
+
+`.xlsb`, `.ods`, and links to cloud spreadsheets are not supported.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Book["Password book<br/>platform_index"] --> Try
+    Input["Reports<br/>.xlsx / .xls / .zip / .rar"] --> Select["Route by marketplace"]
+    Select --> Try["Try each password<br/>for that marketplace"]
+    Try -->|"Unlocked"| Shop["Look up the shop<br/>for the matching password"]
+    Try -->|"Not protected"| Match["Match shop account or name<br/>in the filename, or the only shop"]
+    Try -->|"No match"| Fail["Mark as failed<br/>and log the reason"]
+    Shop --> Name["Rename from shop details"]
+    Match --> Name
+    Name --> Out["Web: results ZIP<br/>Python: output/ folder"]
+```
+
+- Each file is processed independently; one failure doesn't stop the rest of the batch.
+- Source files are never modified or deleted.
+- Files that would share a name get a sequence number `NN`, so nothing is overwritten.
+
+## Getting started
+
+### Web / PWA
+
+1. Open <https://excel-unlock.stack-base.com/>. To use it offline, click the install button in the header.
+2. Open the password book settings from the header, then add shops manually or import `shops_master.json`, a CSV, or an XLSX file.
+3. Pick a marketplace tab, drop in or select your reports, and start the batch.
+4. Download `解密結果_{YYYYMMDD}_{HHMM}_{id}.zip`.
+
+### Python / Windows (release build)
+
+The release build runs on Windows 10/11 without Python or WinRAR.
+
+1. Extract `Excel_Password_Remover_v3.0.1.rar`.
+2. Place the password book at `mapping/shops_master.json`, next to the executable.
+3. Put your reports in the matching `input/<platform>_files/` folder.
+4. Double-click `Excel密碼移除工具_v3.0.1.exe`. Results go to `output/`; logs go to `log/`.
+
+### Python (from source)
+
+Requires Windows 10/11 and Python 3.9 or later. Run the following from the `python/` directory:
+
+```powershell
+python -m venv ..\.venv
+..\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts\excel_password_remover.py
+```
+
+Alternatively, run `python/main.bat` or `python/menu.ps1`. Both prefer the `.venv/` at the repository root and install missing dependencies automatically.
+
+## Password book format
+
+The JSON password book groups entries by marketplace under `platform_index`. Each key is a report password, and each value holds the shop it belongs to:
+
+```json
+{
+  "platform_index": {
+    "Shopee": {
+      "<report password>": {
+        "shop_name": "<shop name>",
+        "shop_id": "<shop ID>",
+        "shop_account": "<shop account>"
+      }
+    }
+  }
+}
+```
+
+The web app also imports CSV (UTF-8 or Big5) and unprotected XLSX files (first worksheet only). Column headers can be in English or Traditional Chinese, and you can mix them:
+
+| English | Traditional Chinese |
+| --- | --- |
+| `platform` | 平台 |
+| `shop_name` | 店家名稱 |
+| `shop_id` | 店家 ID |
+| `shop_account` | 店家帳號 |
+| `password` | 報表密碼 |
+
+Blank templates are in [`docs/templates/`](docs/templates/) and can also be downloaded from the settings page.
+
+## Output naming
+
+| Edition | File | Pattern |
+| --- | --- | --- |
+| Web | Results archive | `解密結果_{YYYYMMDD}_{HHMM}_{id}.zip` |
+| Web | Standard report | `{shop_name}_{shop_id}_{shop_account}_{NN}_{YYYYMMDD}_{HHMM}_{id}.{ext}` |
+| Web | ETMall report | `{shop_name}_訂單明細_{NN}_{YYYYMMDD}_{HHMM}_{id}.{ext}` |
+| Python | Standard report | `{shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.{ext}` |
+| Python | MOMO report | `{shop_name}_{shop_id}_{shop_account}_{momo_category}_{YYYYMMDD_HHMMSS}_{NN}.{ext}` |
+
+In the web app, the archive and every report inside it share the local date and time the batch started plus a 7-character hex hash (`{id}`). MOMO reports get the category code inserted before the sequence number. `解密結果` ("decrypted results") and `訂單明細` ("order details") are literal Chinese strings in the filenames. All editions keep the original `.xls` or `.xlsx` extension.
+
+## Project structure
+
+```text
+excel_password_remover/
+├── assets/                        # Shared logo (SVG/ICO) and icon generator for all editions
+│   ├── Excel_Password_Remover_logo.svg
+│   ├── Excel_Password_Remover_logo.ico
+│   └── build-icons.mjs
+├── docs/                          # Web / PWA edition (GitHub Pages source)
+│   ├── index.html
+│   ├── manifest.webmanifest
+│   ├── sw.js                      # Service worker for offline caching
+│   ├── templates/                 # Password book templates (CSV/XLSX, English and Chinese)
+│   └── src/
+│       ├── core/                  # Platform rules, Excel decryption, ZIP I/O, naming (shared with the extension)
+│       ├── settings/              # Password book validation, import, and IndexedDB storage
+│       ├── ui/                    # App UI, password book settings, PWA install
+│       └── report-worker.js       # Web Worker that runs each batch
+├── python/                        # Python / Windows edition
+│   ├── input/<platform>_files/    # Per-marketplace input folders
+│   ├── scripts/
+│   │   ├── excel_password_remover.py
+│   │   └── password_remover/      # Batch flow, password book, archives, decryption, output
+│   ├── Excel密碼移除工具_v3.0.1.spec
+│   ├── main.bat
+│   ├── menu.ps1
+│   └── requirements.txt
+├── browser-extension/             # Chrome / Edge extension (spec and icons)
+└── LICENSE
+```
+
+## Development
+
+**Preview the web app locally.** Service workers only run on `localhost` or over `https://`.
+
+```bash
+python -m http.server 8080 --directory docs
+```
+
+Then open `http://localhost:8080/`.
+
+**Regenerate browser icons** after updating the logo in `assets/`:
+
+```sh
+cd assets
+npm ci
+npm run build:icons
+```
+
+**Build the Windows executable.** Run this from `python/`; PyInstaller bundles `UnRAR.exe` and the shared ICO.
+
+```powershell
+..\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --distpath dist --workpath build "Excel密碼移除工具_v3.0.1.spec"
+```
+
+For architecture and acceptance criteria, see the [web / PWA design doc](docs/ARCHITECTURE.md) and the [extension spec](browser-extension/ARCHITECTURE.md) (both in Chinese).
+
+## Security
+
+Password books (`shops_master.json` or imported CSV/XLSX files) and decrypted reports are sensitive. Never upload them anywhere public or commit them to Git. The `.gitignore` already excludes password books under `python/mapping/` and runtime data such as `input/`, `output/`, and `log/`.
+
+## License
+
+Released under the [MIT License](LICENSE).
