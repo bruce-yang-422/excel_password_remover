@@ -93,7 +93,7 @@ const state = {
   batchId: 0,
   lockedPlatformId: null,
   files: [], // { id, file, name, size, status, preflightError, outputs, errors }
-  resultZipBlob: null,
+  resultZip: null,
   activeDownloadUrl: null,
   lastBatchSummary: null,
   pendingUpdateReady: false,
@@ -133,7 +133,7 @@ function releaseResultMemory() {
     URL.revokeObjectURL(state.activeDownloadUrl);
     state.activeDownloadUrl = null;
   }
-  state.resultZipBlob = null;
+  state.resultZip = null;
 }
 
 function getActivePlatformPasswordCount(platformId) {
@@ -222,8 +222,8 @@ function renderToolbar() {
   el.startBatchBtn.disabled = state.bookLoading || state.batchRunning || !hasFiles || !hasBookForPlatform;
   el.startBatchBtn.hidden = state.batchRunning;
   el.cancelBatchBtn.hidden = !state.batchRunning;
-  el.downloadZipBtn.disabled = state.batchRunning || !state.resultZipBlob;
-  el.clearBatchBtn.disabled = state.batchRunning || (!hasFiles && !state.resultZipBlob);
+  el.downloadZipBtn.disabled = state.batchRunning || !state.resultZip;
+  el.clearBatchBtn.disabled = state.batchRunning || (!hasFiles && !state.resultZip);
 }
 
 function renderProgress() {
@@ -264,13 +264,14 @@ function renderProgress() {
       durationText;
 
     el.batchSummaryNotice.hidden = false;
+    const zipName = state.resultZip?.name ?? '結果 ZIP';
     if (succeededOutputs > 0 && failedEntries === 0 && cancelledFiles === 0) {
       el.batchSummaryNotice.className = 'batch-notice batch-notice--ok';
-      el.batchSummaryNotice.textContent = `全部處理成功，共打包 ${succeededOutputs} 份無密碼 Excel，可點擊「下載 解密結果.zip」。`;
+      el.batchSummaryNotice.textContent = `全部處理成功，共 ${succeededOutputs} 份無密碼 Excel 已打包為 ${zipName}。`;
     } else if (succeededOutputs > 0) {
       el.batchSummaryNotice.className = 'batch-notice batch-notice--warn';
       el.batchSummaryNotice.textContent =
-        `已成功輸出 ${succeededOutputs} 份報表並打包為 解密結果.zip` +
+        `已成功輸出 ${succeededOutputs} 份報表並打包為 ${zipName}` +
         (failedEntries > 0 ? `；另有 ${failedEntries} 項失敗未收錄。` : '；其餘檔案已取消。');
     } else {
       el.batchSummaryNotice.className = 'batch-notice batch-notice--error';
@@ -598,7 +599,7 @@ function handleWorkerMessage(event) {
 
     releaseResultMemory();
     if (msg.zipBuffer && msg.zipBuffer.byteLength > 0) {
-      state.resultZipBlob = new Blob([msg.zipBuffer], { type: 'application/zip' });
+      state.resultZip = new File([msg.zipBuffer], msg.zipName, { type: 'application/zip' });
     }
 
     state.lastBatchSummary = {
@@ -615,18 +616,18 @@ function handleWorkerMessage(event) {
 }
 
 function downloadResultZip() {
-  if (!state.resultZipBlob) return;
+  if (!state.resultZip) return;
   if (state.activeDownloadUrl) {
     URL.revokeObjectURL(state.activeDownloadUrl);
     state.activeDownloadUrl = null;
   }
 
-  const url = URL.createObjectURL(state.resultZipBlob);
+  const url = URL.createObjectURL(state.resultZip);
   state.activeDownloadUrl = url;
 
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = '解密結果.zip';
+  anchor.download = state.resultZip.name;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

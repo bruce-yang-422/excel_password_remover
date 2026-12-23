@@ -54,6 +54,7 @@ function isIgnoredZipEntry(entry) {
  * @param {Array<{ password: string, shop: { shop_name: string, shop_id: string, shop_account: string } }>} params.passwordEntries
  * @param {Set<string>} params.usedOutputNames
  * @param {Date} [params.now]
+ * @param {string} [params.batchSuffix]
  * @returns {{
  *   outputs: Array<{ sourceLabel: string, outputName: string, shop: object, data: Uint8Array, encryptionFormat: string }>,
  *   errors: Array<{ sourceLabel: string, code: string, reason: string }>,
@@ -66,6 +67,7 @@ export function processReportFile({
   passwordEntries,
   usedOutputNames,
   now = new Date(),
+  batchSuffix,
 }) {
   const validation = validateInputFile(platformId, filename, bytes.subarray(0, 8));
   if (!validation.valid) {
@@ -89,11 +91,11 @@ export function processReportFile({
   }
 
   const platform = getPlatformSpec(platformId);
-  const params = { platform, filename, bytes, passwordEntries, usedOutputNames, now };
+  const params = { platform, filename, bytes, passwordEntries, usedOutputNames, now, batchSuffix };
   return getExtension(filename) === '.zip' ? processZipFile(params) : processWorkbook(params);
 }
 
-function processWorkbook({ platform, filename, bytes, passwordEntries, usedOutputNames, now,
+function processWorkbook({ platform, filename, bytes, passwordEntries, usedOutputNames, now, batchSuffix,
   sourceLabel = filename, archiveName, archiveShop, archiveEncryption }) {
   const shops = passwordEntries.map((e) => e.shop);
   const hintedShop = archiveShop || matchShopFromFilenames(shops, filename, archiveName);
@@ -129,7 +131,7 @@ function processWorkbook({ platform, filename, bytes, passwordEntries, usedOutpu
     }
 
     const category = platform.id === 'momo' ? getMomoCategory(filename) : '';
-    const outputName = buildOutputFilename(shop, usedOutputNames, now, extension, category);
+    const outputName = buildOutputFilename(shop, usedOutputNames, now, extension, category, batchSuffix);
     return {
       outputs: [
         {
@@ -156,7 +158,7 @@ function processWorkbook({ platform, filename, bytes, passwordEntries, usedOutpu
   }
 }
 
-function processZipFile({ platform, filename, bytes, passwordEntries, usedOutputNames, now }) {
+function processZipFile({ platform, filename, bytes, passwordEntries, usedOutputNames, now, batchSuffix }) {
   let archive;
   try {
     archive = parseZip(bytes);
@@ -273,7 +275,7 @@ function processZipFile({ platform, filename, bytes, passwordEntries, usedOutput
     const sourceLabel = `${filename} / ${innerBaseName}`;
     if (platform.id !== 'etmall') {
       const result = processWorkbook({
-        platform, filename: innerBaseName, bytes: data, passwordEntries, usedOutputNames, now,
+        platform, filename: innerBaseName, bytes: data, passwordEntries, usedOutputNames, now, batchSuffix,
         sourceLabel, archiveName: filename, archiveShop: matchedShop, archiveEncryption: encryptionType,
       });
       outputs.push(...result.outputs);
@@ -301,7 +303,7 @@ function processZipFile({ platform, filename, bytes, passwordEntries, usedOutput
         continue;
       }
 
-      const outputName = buildEtmallOutputFilename(matchedShop, usedOutputNames, now, extension);
+      const outputName = buildEtmallOutputFilename(matchedShop, usedOutputNames, now, extension, undefined, batchSuffix);
       outputs.push({
         sourceLabel,
         outputName,

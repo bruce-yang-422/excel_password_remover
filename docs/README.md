@@ -10,7 +10,7 @@
 | `docs/src/settings/` | 密碼本資料驗證、JSON／CSV／XLSX 匯入與 IndexedDB 本機讀寫 |
 | `docs/templates/` | 可下載的英文與繁中 CSV／XLSX 範本 |
 | `docs/src/core/` | 平台規則、OLE2/CFBF、Excel 解密、ZIP 讀寫、店家比對與輸出命名（PWA 與擴充功能共用核心） |
-| `docs/src/report-worker.js` | 批次報表 Web Worker，逐檔處理、支援取消並打包 Store 模式 `解密結果.zip` |
+| `docs/src/report-worker.js` | 批次報表 Web Worker，逐檔處理、支援取消並以 ZIP Store 模式打包 |
 | `docs/manifest.webmanifest`、`docs/sw.js`、`docs/assets/` | PWA 安裝設定、圖示資源與版本化離線快取 |
 
 ## 密碼本設定
@@ -50,9 +50,10 @@ CSV 和 XLSX 都接受下列英文與繁中欄名，可逐欄混用。
 - **MOMO、PChome、Yahoo、ＭＯ店＋、Coupang**
   - 各自使用所選平台的店家密碼設定。支援 `.xlsx`、無開啟密碼的 `.xls`，以及包含 Excel 的 ZIP。ZIP 可有密碼或無密碼。
   - MOMO 輸出檔名會在時間戳前加入分類碼，例如 `A1102_2`、`C1105`。
-- **輸出壓縮檔**：無密碼 `解密結果.zip`，使用 ZIP Store 模式打包，保留原 Excel 副檔名：
-  - 一般：`{shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.{ext}`
-  - 東森：`{通路}_訂單明細_{YYYYMMDD}_{HHMMSS}_{NN}.xls`（或 `.xlsx`）
+- **輸出壓縮檔**使用 ZIP Store 模式。外層 ZIP 與包內報表共用批次開始時的本機日期、時分及 7 碼十六進位雜湊識別碼。報表保留原 Excel 副檔名。
+  - ZIP `解密結果_{YYYYMMDD}_{HHMM}_{識別碼}.zip`
+  - 一般報表 `{shop_name}_{shop_id}_{shop_account}_{NN}_{YYYYMMDD}_{HHMM}_{識別碼}.{ext}`
+  - 東森報表 `{通路}_訂單明細_{NN}_{YYYYMMDD}_{HHMM}_{識別碼}.{ext}`
 
 RAR 與設有開啟密碼的舊版 `.xls` 可使用 Python／Windows 版。
 

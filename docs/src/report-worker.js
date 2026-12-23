@@ -7,7 +7,8 @@
  * an unencrypted ZIP (Store mode) transferred back as an ArrayBuffer.
  */
 
-import { createStoreZip, processReportFile } from './core/index.js';
+import { createStoreZip, formatTimestamp, processReportFile } from './core/index.js';
+import { sha256 } from './core/crypto.js';
 
 let activeBatchId = null;
 let cancelRequested = false;
@@ -22,6 +23,11 @@ async function runBatch(message) {
   cancelRequested = false;
 
   const startedAt = performance.now();
+  const batchTimestamp = formatTimestamp(new Date(), false);
+  const digest = sha256(crypto.getRandomValues(new Uint8Array(16)));
+  const batchHash = Array.from(digest.subarray(0, 4), (byte) => byte.toString(16).padStart(2, '0'))
+    .join('').slice(0, 7);
+  const batchSuffix = `${batchTimestamp}_${batchHash}`;
   const usedOutputNames = new Set();
   const packagedFiles = [];
 
@@ -64,7 +70,7 @@ async function runBatch(message) {
         bytes,
         passwordEntries,
         usedOutputNames,
-        now: new Date(),
+        batchSuffix,
       });
 
       const outputSummaries = [];
@@ -147,6 +153,7 @@ async function runBatch(message) {
       succeededOutputs,
       failedEntries,
       cancelledFiles,
+      zipName: zipBuffer ? `解密結果_${batchSuffix}.zip` : null,
       zipBuffer,
     },
     transferList
