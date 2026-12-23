@@ -3,7 +3,7 @@
  * All asset URLs resolve relative to self.registration.scope for GitHub Pages subpath support.
  */
 
-const CACHE_VERSION = 'v1.0.16';
+const CACHE_VERSION = 'v1.0.17';
 const CACHE_NAME = `excel-password-remover-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [
@@ -84,7 +84,7 @@ self.addEventListener('message', (event) => {
   if (!data || typeof data !== 'object') return;
 
   if (data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+    event.waitUntil(self.skipWaiting());
     return;
   }
 

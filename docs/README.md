@@ -69,4 +69,6 @@ python -m http.server 8080 --directory docs
 
 ## 安裝 PWA
 
-在 Chrome 或 Edge 開啟網頁後，點頁首「安裝為應用程式」。瀏覽器可直接顯示安裝對話框時，依提示完成操作。出現網頁內的「從瀏覽器安裝」時，依所用瀏覽器的選單步驟操作。[Chrome 安裝說明](https://support.google.com/chrome/answer/9658361?hl=zh-Hant) · [Edge 安裝說明](https://support.microsoft.com/zh-tw/edge/install-manage-or-uninstall-apps-in-microsoft-edge)
+在 Chrome 或 Edge 開啟網頁後，點頁首「安裝為應用程式」並依瀏覽器提示完成安裝。若頁首顯示「安裝方式」，點開即可查看瀏覽器選單的操作步驟。從已安裝的應用程式開啟時，頁首會隱藏安裝入口。[Chrome 安裝說明](https://support.google.com/chrome/answer/9658361?hl=zh-Hant) · [Edge 安裝說明](https://support.microsoft.com/zh-tw/edge/install-manage-or-uninstall-apps-in-microsoft-edge)
+
+頁首顯示「離線可用」後，即可斷線開啟網頁並執行批次。新版就緒時，等目前批次完成再點「立即更新」，可在目前分頁套用新版。其他開啟中的分頁可各自選擇更新時機。

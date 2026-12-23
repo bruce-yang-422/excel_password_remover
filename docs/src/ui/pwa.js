@@ -5,15 +5,33 @@
 
 export function initPwaController({
   onOfflineStatusChange,
+  onInstallStateChange,
   onUpdateReady,
+  canReload,
 }) {
+  const serviceWorkers = navigator.serviceWorker;
+  const standaloneMode = window.matchMedia('(display-mode: standalone)');
   let registration = null;
-  let waitingWorker = null;
+  let controller = serviceWorkers?.controller;
   let deferredInstallPrompt = null;
-  let reloading = false;
+  let installedInSession = false;
+  let reloadRequested = false;
+
+  function updateInstallState() {
+    onInstallStateChange({
+      installed: installedInSession || standaloneMode.matches || navigator.standalone === true,
+      canPrompt: typeof navigator.install === 'function' || Boolean(deferredInstallPrompt),
+    });
+  }
+
+  function markInstalled() {
+    installedInSession = true;
+    deferredInstallPrompt = null;
+    updateInstallState();
+  }
 
   async function verifyCacheReady() {
-    if (!('serviceWorker' in navigator)) {
+    if (!serviceWorkers) {
       onOfflineStatusChange({
         ready: false,
         online: navigator.onLine,
@@ -22,25 +40,28 @@ export function initPwaController({
       return;
     }
 
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      const active = reg.active;
-      if (!active) {
-        onOfflineStatusChange({
-          ready: false,
-          online: navigator.onLine,
-          label: '正在準備離線資源…',
-        });
-        return;
-      }
+    const active = serviceWorkers.controller || registration?.active;
+    if (!active) {
+      const preparing = !registration || registration.installing || registration.waiting;
+      const label = preparing ? '正在準備離線資源…' : '離線資源不完整';
+      onOfflineStatusChange({
+        ready: false,
+        online: navigator.onLine,
+        label: navigator.onLine ? label : '目前離線（未快取）',
+      });
+      return;
+    }
 
+    try {
       const isCached = await new Promise((resolve) => {
         const channel = new MessageChannel();
-        const timer = setTimeout(() => resolve(false), 3000);
-        channel.port1.onmessage = (event) => {
+        const finish = (ready) => {
           clearTimeout(timer);
-          resolve(Boolean(event.data && event.data.ready));
+          channel.port1.close();
+          resolve(ready);
         };
+        const timer = setTimeout(() => finish(false), 3000);
+        channel.port1.onmessage = (event) => finish(Boolean(event.data?.ready));
         active.postMessage({ type: 'CHECK_CACHE_READY' }, [channel.port2]);
       });
 
@@ -54,7 +75,7 @@ export function initPwaController({
         onOfflineStatusChange({
           ready: false,
           online: navigator.onLine,
-          label: navigator.onLine ? '正在快取離線資源…' : '離線資源不完整',
+          label: '離線資源不完整',
         });
       }
     } catch {
@@ -67,29 +88,24 @@ export function initPwaController({
   }
 
   function monitorRegistration(reg) {
-    registration = reg;
-
-    if (reg.waiting && navigator.serviceWorker.controller) {
-      waitingWorker = reg.waiting;
-      onUpdateReady(true);
+    if (reg.waiting && serviceWorkers.controller) {
+      onUpdateReady();
     }
 
-    reg.addEventListener('updatefound', () => {
+    function watchInstallation() {
       const installing = reg.installing;
       if (!installing) return;
       installing.addEventListener('statechange', () => {
-        if (installing.state === 'installed') {
-          if (navigator.serviceWorker.controller) {
-            waitingWorker = installing;
-            onUpdateReady(true);
-          } else {
-            verifyCacheReady();
-          }
-        } else if (installing.state === 'activated') {
+        if (installing.state === 'installed' && serviceWorkers.controller) {
+          onUpdateReady();
+        } else if (installing.state === 'activated' || installing.state === 'redundant') {
           verifyCacheReady();
         }
       });
-    });
+    }
+
+    reg.addEventListener('updatefound', watchInstallation);
+    watchInstallation();
   }
 
   async function start() {
@@ -99,26 +115,35 @@ export function initPwaController({
     window.addEventListener('beforeinstallprompt', (event) => {
       event.preventDefault();
       deferredInstallPrompt = event;
+      updateInstallState();
     });
+    window.addEventListener('appinstalled', markInstalled);
+    standaloneMode.addEventListener('change', updateInstallState);
+    updateInstallState();
 
-    window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null;
-    });
-
-    if (!('serviceWorker' in navigator)) {
+    if (!serviceWorkers) {
       verifyCacheReady();
       return;
     }
 
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloading) return;
-      reloading = true;
-      window.location.reload();
+    serviceWorkers.addEventListener('controllerchange', () => {
+      const nextController = serviceWorkers.controller;
+      const updated = controller && nextController && controller !== nextController;
+      controller = nextController;
+      if (reloadRequested && nextController) {
+        reloadRequested = false;
+        if (canReload()) {
+          window.location.reload();
+          return;
+        }
+      }
+      if (updated) onUpdateReady();
+      verifyCacheReady();
     });
 
     try {
-      const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
-      monitorRegistration(reg);
+      registration = await serviceWorkers.register('./sw.js', { scope: './' });
+      monitorRegistration(registration);
       await verifyCacheReady();
     } catch {
       onOfflineStatusChange({
@@ -130,15 +155,23 @@ export function initPwaController({
   }
 
   async function promptInstall() {
-    try {
-      if (typeof navigator.install === 'function') {
+    if (typeof navigator.install === 'function') {
+      try {
         await navigator.install();
+        markInstalled();
         return true;
+      } catch (error) {
+        if (error?.name === 'AbortError') return true;
       }
-      if (!deferredInstallPrompt) return false;
-      const event = deferredInstallPrompt;
-      deferredInstallPrompt = null;
-      await event.prompt();
+    }
+
+    if (!deferredInstallPrompt) return false;
+    const event = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    updateInstallState();
+    try {
+      const { outcome } = await event.prompt();
+      if (outcome === 'accepted') markInstalled();
       return true;
     } catch {
       return false;
@@ -146,10 +179,11 @@ export function initPwaController({
   }
 
   function applyUpdate() {
-    if (waitingWorker) {
-      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-    } else if (registration && registration.waiting) {
-      registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    if (!canReload()) return;
+    const waiting = registration?.waiting;
+    if (waiting) {
+      reloadRequested = true;
+      waiting.postMessage({ type: 'SKIP_WAITING' });
     } else {
       window.location.reload();
     }
@@ -160,6 +194,5 @@ export function initPwaController({
   return {
     promptInstall,
     applyUpdate,
-    verifyCacheReady,
   };
 }

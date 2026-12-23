@@ -171,7 +171,6 @@ function ensureWorker() {
       cancelledFiles: 0,
     };
     renderAll();
-    maybeShowPendingUpdateBanner();
   });
   return worker;
 }
@@ -224,6 +223,7 @@ function renderToolbar() {
   el.cancelBatchBtn.hidden = !state.batchRunning;
   el.downloadZipBtn.disabled = state.batchRunning || !state.resultZip;
   el.clearBatchBtn.disabled = state.batchRunning || (!hasFiles && !state.resultZip);
+  el.updateBanner.hidden = state.batchRunning || !state.pendingUpdateReady || state.updateDismissed;
 }
 
 function renderProgress() {
@@ -611,7 +611,6 @@ function handleWorkerMessage(event) {
     };
 
     renderAll();
-    maybeShowPendingUpdateBanner();
   }
 }
 
@@ -645,12 +644,6 @@ function downloadResultZip() {
 // PWA Update & Offline Status Handling
 // ---------------------------------------------------------------------------
 
-function maybeShowPendingUpdateBanner() {
-  if (!state.pendingUpdateReady || state.updateDismissed) return;
-  if (state.batchRunning) return;
-  el.updateBanner.hidden = false;
-}
-
 const pwa = initPwaController({
   onOfflineStatusChange({ ready, online, label }) {
     el.offlineBadgeText.textContent = label;
@@ -662,12 +655,18 @@ const pwa = initPwaController({
       el.offlineBadge.className = 'status-pill status-pill--neutral';
     }
   },
-  onUpdateReady(isReady) {
-    state.pendingUpdateReady = isReady;
-    if (isReady && !state.batchRunning && !state.updateDismissed) {
-      el.updateBanner.hidden = false;
+  onInstallStateChange({ installed, canPrompt }) {
+    if (installed && document.activeElement === el.installPwaBtn) {
+      el.offlineBadge.focus();
     }
+    el.installPwaBtn.hidden = installed;
+    el.installPwaBtn.textContent = canPrompt ? '安裝為應用程式' : '安裝方式';
   },
+  onUpdateReady() {
+    state.pendingUpdateReady = true;
+    renderToolbar();
+  },
+  canReload: () => !state.batchRunning,
 });
 
 // ---------------------------------------------------------------------------
@@ -772,7 +771,7 @@ el.installPwaBtn.addEventListener('click', async () => {
 el.reloadAppBtn.addEventListener('click', () => pwa.applyUpdate());
 el.dismissUpdateBtn.addEventListener('click', () => {
   state.updateDismissed = true;
-  el.updateBanner.hidden = true;
+  renderToolbar();
 });
 
 window.addEventListener('pagehide', () => {

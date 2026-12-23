@@ -24,12 +24,12 @@
       </div>
 
       <div class="header-actions">
-        <span id="offline-badge" class="status-pill status-pill--neutral" title="離線快取狀態">
+        <span id="offline-badge" class="status-pill status-pill--neutral" role="status" tabindex="-1" title="離線快取狀態">
           <span class="status-dot" aria-hidden="true"></span>
           <span id="offline-badge-text">檢查離線資源…</span>
         </span>
-        <button id="install-pwa-btn" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog">
-          安裝為應用程式
+        <button id="install-pwa-btn" class="btn btn-ghost btn-sm" type="button" aria-haspopup="dialog" hidden>
+          安裝方式
         </button>
         <button id="open-password-settings" class="btn btn-secondary btn-sm" type="button" aria-controls="password-settings">
           密碼本設定
