@@ -87,8 +87,8 @@ flowchart LR
 ### Web / PWA
 
 1. Open <https://excel-unlock.stack-base.com/>. To use it offline, click the install button in the header.
-2. Open the password book settings from the header, then add shops manually or import `shops_master.json`, a CSV, or an XLSX file.
-3. Pick a marketplace tab, drop in or select your reports, and start the batch.
+2. Choose the marketplace that supplied your reports. If a password is missing, use the setup button to add a shop or import an existing JSON, CSV, or XLSX password book.
+3. Choose report files or drop them into the file area, then click the start button.
 4. Download individual reports from the results list, or download all successful reports in one batch. Standalone `.xls` files are converted to `.xlsx`. Reports extracted from a ZIP keep their original formats.
 
 ### Python / Windows (release build)

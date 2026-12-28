@@ -53,11 +53,16 @@ const el = {
 
   tabButtons,
   platformRuleText: document.getElementById('platform-rule-text'),
+  passwordSetupPrompt: document.getElementById('password-setup-prompt'),
+  passwordSetupMessage: document.getElementById('password-setup-message'),
+  setupPlatformPasswordBtn: document.getElementById('setup-platform-password-btn'),
 
   dropzone: document.getElementById('dropzone'),
   dropzoneTitle: document.getElementById('dropzone-title'),
+  chooseReportsBtn: document.getElementById('choose-reports-btn'),
   reportFileInput: document.getElementById('report-file-input'),
 
+  reportToolbar: document.getElementById('report-toolbar'),
   startBatchBtn: document.getElementById('start-batch-btn'),
   cancelBatchBtn: document.getElementById('cancel-batch-btn'),
   downloadBatchBtn: document.getElementById('download-batch-btn'),
@@ -71,8 +76,8 @@ const el = {
   batchSummaryNotice: document.getElementById('batch-summary-notice'),
 
   fileListSection: document.getElementById('file-list-section'),
+  fileListHeading: document.getElementById('file-list-heading'),
   fileCountLabel: document.getElementById('file-count-label'),
-  batchContextLabel: document.getElementById('batch-context-label'),
   fileList: document.getElementById('file-list'),
 
   failurePanel: document.getElementById('failure-panel'),
@@ -191,8 +196,9 @@ function renderPasswordBook() {
 
 function renderPlatformControls() {
   const spec = getPlatformSpec(state.activePlatform);
+  const hasPasswords = getActivePlatformPasswordCount(spec.id) > 0;
   el.platformRuleText.textContent = spec.ruleSummary;
-  el.dropzoneTitle.textContent = spec.dropHint;
+  el.dropzoneTitle.textContent = `${spec.label}報表`;
   el.reportFileInput.accept = spec.accept;
   batchWorkspace.dataset.platform = spec.id;
   platformPicker.dataset.platform = spec.id;
@@ -207,17 +213,29 @@ function renderPlatformControls() {
     btn.disabled = state.batchRunning;
   }
 
-  el.dropzone.classList.toggle('is-disabled', state.batchRunning);
+  el.passwordSetupPrompt.hidden = state.bookLoading || state.batchRunning || hasPasswords;
+  el.passwordSetupMessage.textContent = `要處理「${spec.label}」的報表，請先設定店家和報表密碼。`;
+  el.dropzone.hidden = state.batchRunning;
+  el.chooseReportsBtn.disabled = state.bookLoading || state.batchRunning;
+  const emphasizePicker = hasPasswords && state.files.length === 0;
+  el.chooseReportsBtn.classList.toggle('btn-primary', emphasizePicker);
+  el.chooseReportsBtn.classList.toggle('btn-secondary', !emphasizePicker);
 }
 
 function renderToolbar() {
   const hasFiles = state.files.length > 0;
-  const hasBookForPlatform = getActivePlatformPasswordCount(state.activePlatform) > 0;
+  const hasValidFile = state.files.some((file) => !file.preflightError);
+  const downloadCount = state.resultUrls.size;
 
-  el.startBatchBtn.disabled = state.bookLoading || state.batchRunning || !hasFiles || !hasBookForPlatform;
-  el.startBatchBtn.hidden = state.batchRunning;
+  el.reportToolbar.hidden = !hasFiles;
+  el.startBatchBtn.hidden = state.bookLoading || state.batchRunning ||
+    !hasValidFile || getActivePlatformPasswordCount(state.activePlatform) === 0;
+  el.startBatchBtn.textContent = state.batchCompleted ? '重新處理' : '開始處理';
+  el.startBatchBtn.classList.toggle('btn-primary', !state.batchCompleted || downloadCount === 0);
+  el.startBatchBtn.classList.toggle('btn-secondary', state.batchCompleted && downloadCount > 0);
   el.cancelBatchBtn.hidden = !state.batchRunning;
-  el.downloadBatchBtn.hidden = state.batchRunning || state.resultUrls.size < 2;
+  el.downloadBatchBtn.hidden = downloadCount === 0;
+  el.downloadBatchBtn.textContent = downloadCount > 1 ? `下載全部報表（${downloadCount} 份）` : '下載報表';
   el.clearBatchBtn.disabled = state.batchRunning || !hasFiles;
   el.updateBanner.hidden = state.batchRunning || !state.pendingUpdateReady || state.updateDismissed;
 }
@@ -238,24 +256,24 @@ function renderProgress() {
   el.progressBarFill.style.width = `${pct}%`;
   el.progressBarContainer.setAttribute('aria-valuenow', String(pct));
 
-  const succeededOutputs = state.files.reduce((sum, f) => sum + f.outputs.length, 0);
+  const succeededOutputs = state.resultUrls.size;
   const failedEntries = state.files.reduce((sum, f) => sum + f.errors.length, 0);
   const cancelledFiles = state.files.filter((f) => f.status === 'cancelled').length;
 
   if (state.batchRunning) {
-    el.progressLabel.textContent = `處理中：已完成 ${doneCount} / ${total} 個檔案（${pct}%）`;
-    el.progressStats.textContent = `成功輸出 ${succeededOutputs} 份｜失敗 ${failedEntries} 項`;
+    el.progressLabel.textContent = `正在處理報表，已完成 ${doneCount} / ${total} 個檔案`;
+    el.progressStats.textContent = '';
     el.batchSummaryNotice.hidden = true;
   } else {
     const durationText = state.lastBatchSummary
       ? `｜耗時 ${formatDuration(state.lastBatchSummary.durationMs)}`
       : '';
     const statusPrefix = state.lastBatchSummary && state.lastBatchSummary.cancelled
-      ? '批次已取消'
-      : '批次處理完成';
+      ? '已停止處理'
+      : '處理完成';
     el.progressLabel.textContent = `${statusPrefix}（${doneCount} / ${total}）`;
     el.progressStats.textContent =
-      `成功輸出 ${succeededOutputs} 份｜失敗 ${failedEntries} 項` +
+      `可下載 ${succeededOutputs} 份｜無法處理 ${failedEntries} 項` +
       (cancelledFiles > 0 ? `｜已取消 ${cancelledFiles} 檔` : '') +
       durationText;
 
@@ -270,7 +288,7 @@ function renderProgress() {
         (failedEntries > 0 ? `另有 ${failedEntries} 項失敗。` : '其餘檔案已取消。');
     } else {
       el.batchSummaryNotice.className = 'batch-notice batch-notice--error';
-      el.batchSummaryNotice.textContent = '本批沒有可下載的報表，請檢視下方檔案狀態。';
+      el.batchSummaryNotice.textContent = '沒有可下載的報表。請看檔案下方的原因，確認後可重新選檔。';
     }
   }
 }
@@ -288,16 +306,14 @@ function renderFileList() {
   if (state.files.length === 0) {
     el.fileListSection.hidden = true;
     el.failurePanel.hidden = true;
+    el.fileList.replaceChildren();
+    el.failureList.replaceChildren();
     return;
   }
 
   el.fileListSection.hidden = false;
+  el.fileListHeading.textContent = state.batchCompleted ? '處理結果' : '已選的檔案';
   el.fileCountLabel.textContent = `（共 ${state.files.length} 個檔案）`;
-
-  const lockedSpec = state.lockedPlatformId ? getPlatformSpec(state.lockedPlatformId) : null;
-  el.batchContextLabel.textContent = lockedSpec
-    ? `本批鎖定平台：${lockedSpec.label} (${lockedSpec.key})`
-    : `目前分頁：${getPlatformSpec(state.activePlatform).label}`;
 
   el.fileList.innerHTML = '';
   const allFailures = [];
@@ -336,9 +352,9 @@ function renderFileList() {
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'remove-file-btn';
-      removeBtn.title = '移除檔案';
+      removeBtn.title = '從清單移除';
       removeBtn.setAttribute('aria-label', `移除 ${item.name}`);
-      removeBtn.textContent = '×';
+      removeBtn.textContent = '移除';
       removeBtn.addEventListener('click', () => removeQueuedFile(item.id));
       actions.appendChild(removeBtn);
     }
@@ -353,7 +369,7 @@ function renderFileList() {
     if (item.status === 'pending' && item.preflightError) {
       const errDiv = document.createElement('div');
       errDiv.className = 'error-item';
-      errDiv.textContent = `預檢提醒：${item.preflightError}`;
+      errDiv.textContent = item.preflightError;
       details.appendChild(errDiv);
     }
 
@@ -377,7 +393,7 @@ function renderFileList() {
       const url = state.resultUrls.get(out.outputName);
       if (url) {
         const link = document.createElement('a');
-        link.className = 'btn btn-secondary btn-xs output-download';
+        link.className = 'btn btn-secondary output-download';
         link.href = url;
         link.download = out.outputName;
         link.textContent = '下載';
@@ -478,6 +494,10 @@ async function addFilesToQueue(fileList) {
   }
 
   renderAll();
+  if (document.activeElement === el.chooseReportsBtn) {
+    if (!el.startBatchBtn.hidden) el.startBatchBtn.focus();
+    else if (!el.passwordSetupPrompt.hidden) el.setupPlatformPasswordBtn.focus();
+  }
 }
 
 function removeQueuedFile(fileId) {
@@ -515,7 +535,7 @@ function clearCurrentBatch() {
 // ---------------------------------------------------------------------------
 
 function startBatch() {
-  if (state.bookLoading || state.batchRunning || state.files.length === 0) return;
+  if (state.bookLoading || state.batchRunning || !state.files.some((file) => !file.preflightError)) return;
   const spec = getPlatformSpec(state.activePlatform);
   const passwordEntries = state.passwordBook
     ? getPlatformPasswordEntries(state.passwordBook.platform_index, spec.key)
@@ -626,6 +646,9 @@ function handleWorkerMessage(event) {
     };
 
     renderAll();
+    if (!el.downloadBatchBtn.hidden && document.activeElement === document.body) {
+      el.downloadBatchBtn.focus();
+    }
   }
 }
 
@@ -696,19 +719,15 @@ for (const [index, btn] of el.tabButtons.entries()) {
   });
 }
 
-el.dropzone.addEventListener('click', () => {
-  if (state.batchRunning) return;
+el.chooseReportsBtn.addEventListener('click', () => {
   el.reportFileInput.value = '';
   el.reportFileInput.click();
 });
-
-el.dropzone.addEventListener('keydown', (event) => {
-  if (state.batchRunning) return;
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault();
-    el.reportFileInput.value = '';
-    el.reportFileInput.click();
-  }
+el.dropzone.addEventListener('click', (event) => {
+  if (!el.chooseReportsBtn.contains(event.target)) el.chooseReportsBtn.click();
+});
+el.setupPlatformPasswordBtn.addEventListener('click', () => {
+  passwordSettings.open(el.setupPlatformPasswordBtn);
 });
 
 el.reportFileInput.addEventListener('change', (event) => {
@@ -748,7 +767,10 @@ el.cancelBatchBtn.addEventListener('click', cancelBatch);
 el.downloadBatchBtn.addEventListener('click', () => {
   for (const link of el.fileList.querySelectorAll('.output-download')) link.click();
 });
-el.clearBatchBtn.addEventListener('click', clearCurrentBatch);
+el.clearBatchBtn.addEventListener('click', () => {
+  clearCurrentBatch();
+  el.chooseReportsBtn.focus();
+});
 document.getElementById('open-usage-guide').addEventListener('click', () => {
   document.getElementById('usage-guide').showModal();
 });

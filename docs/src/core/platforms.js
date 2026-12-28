@@ -10,8 +10,7 @@ function reportPlatform(id, key, label) {
   return {
     id, key, label,
     accept: '.xlsx,.xls,.zip',
-    ruleSummary: '支援 .xlsx、無開啟密碼的 .xls 與內含 Excel 的 .zip。直接選取的 Excel 輸出 .xlsx，ZIP 內的報表解壓後保留原格式。',
-    dropHint: `拖放或選取${label}的 Excel／ZIP 報表`,
+    ruleSummary: '可選 .xlsx、沒有開啟密碼的 .xls，或裝有 Excel 報表的 .zip。直接選的 Excel 會下載為 .xlsx。ZIP 裡的報表會解壓後以原格式下載。',
   };
 }
 
@@ -21,16 +20,14 @@ export const PLATFORMS = {
     key: 'Shopee',
     label: '蝦皮',
     accept: '.xlsx',
-    ruleSummary: '接受檔名含 Order.all 的 .xlsx，輸出 .xlsx。未加密報表依檔名或唯一店家辨識。',
-    dropHint: '拖放或選取蝦皮 Order.all*.xlsx 報表',
+    ruleSummary: '請選檔名含 Order.all 的 .xlsx 報表，處理後可下載 .xlsx。',
   },
   etmall: {
     id: 'etmall',
     key: 'ETMall',
     label: '東森',
     accept: '.zip',
-    ruleSummary: '接受帶密碼的 .zip，解壓後依店家命名並下載包內無密碼的 .xls／.xlsx。',
-    dropHint: '拖放或選取東森加密 .zip 報表壓縮檔',
+    ruleSummary: '請選從東森下載的加密 .zip。這裡會幫你解壓，讓你下載裡面的 .xls 或 .xlsx 報表。',
   },
   momo: reportPlatform('momo', 'MOMO', 'MOMO'),
   pchome: reportPlatform('pchome', 'PChome', 'PChome'),
@@ -128,7 +125,7 @@ export function validateInputFile(platformId, filename, headerBytes) {
       return {
         valid: false,
         code: 'FILENAME_RULE_MISMATCH',
-        reason: '蝦皮報表檔名必須包含 Order.all',
+        reason: '請選檔名含 Order.all 的蝦皮報表。如果是其他平台的報表，請先切換平台。',
       };
     }
     if (!headerBytes || headerBytes.length < 8) {

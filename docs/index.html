@@ -19,7 +19,7 @@
         <img class="brand-logo" src="./assets/logo.svg" alt="Excel 密碼移除工具標誌" width="44" height="44">
         <div class="brand-text">
           <h1>Excel 密碼移除工具</h1>
-          <p class="subtitle">在瀏覽器內處理報表，報表與密碼不離開裝置</p>
+          <p class="subtitle">把電商報表處理成可直接開啟的 Excel 檔案</p>
         </div>
       </div>
 
@@ -37,7 +37,7 @@
       </div>
     </header>
 
-    <p class="trust-notice">本工具為開源個人專案，與任何電商平台無關，不需登入平台帳號；所有解密都在瀏覽器內完成，報表與密碼不會上傳。</p>
+    <p class="trust-notice">這是獨立的開源工具，報表與密碼只留在這台電腦。</p>
 
     <dialog id="install-pwa-help" class="app-dialog" aria-labelledby="install-pwa-heading">
       <h2 id="install-pwa-heading">從瀏覽器安裝</h2>
@@ -73,7 +73,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="15 18 9 12 15 6"/>
             </svg>
-            <span>返回批次處理</span>
+            <span>返回處理報表</span>
           </button>
           <div class="settings-title-group">
             <h2 id="settings-heading" tabindex="-1">密碼本設定</h2>
@@ -83,16 +83,18 @@
 
         <div class="settings-topbar-actions">
           <button id="toggle-add-entry-btn" class="btn btn-primary btn-sm" type="button" aria-expanded="false" aria-controls="settings-add-panel">
-            + 新增店家
+            新增店家
           </button>
           <button id="toggle-import-panel-btn" class="btn btn-secondary btn-sm" type="button" aria-expanded="false" aria-controls="settings-import-panel">
-            匯入檔案
+            匯入密碼本
           </button>
           <button id="clear-book-btn" class="btn btn-danger-ghost btn-sm" type="button" hidden>
             清除密碼本
           </button>
         </div>
       </div>
+
+      <p class="settings-help">手邊有店家和報表密碼，請選「新增店家」。如果已經有密碼本檔案，請選「匯入密碼本」。</p>
 
       <!-- Compact Source & Update Meta Strip -->
       <div id="book-summary" class="book-meta-strip" hidden>
@@ -121,10 +123,8 @@
           <div class="import-block">
             <span class="import-block-label">選擇檔案匯入</span>
             <div class="settings-controls">
-              <input id="book-file-input" type="file" hidden>
-              <button id="import-json-btn" class="btn btn-secondary btn-sm" type="button">匯入 JSON</button>
-              <button id="import-csv-btn" class="btn btn-secondary btn-sm" type="button">匯入 CSV</button>
-              <button id="import-xlsx-btn" class="btn btn-secondary btn-sm" type="button">匯入 XLSX</button>
+              <input id="book-file-input" type="file" accept=".json,.csv,.xlsx" hidden>
+              <button id="choose-book-file-btn" class="btn btn-primary" type="button">選擇密碼本檔案</button>
             </div>
           </div>
 
@@ -218,7 +218,7 @@
 
         <div id="book-platforms-list" class="platform-filter-bar" role="group" aria-label="依平台篩選" hidden></div>
 
-        <p id="book-empty-hint" class="book-empty">尚未建立密碼本。請點擊上方「匯入檔案」或「+ 新增店家」開始設定，密碼僅儲存在此瀏覽器本機。</p>
+        <p id="book-empty-hint" class="book-empty">目前沒有已儲存的店家。</p>
         <p id="password-no-match" class="book-empty" hidden>找不到符合篩選條件的店家密碼。</p>
         <ol id="password-entry-list" class="password-entry-list" role="list" aria-label="店家密碼清單"></ol>
       </div>
@@ -227,54 +227,43 @@
     <!-- Main Batch Processing Card -->
     <main id="batch-workspace" class="card workspace-card" data-platform="shopee">
       <div class="platform-navigation">
-        <div id="platform-tabs" class="tabs-bar" role="tablist" aria-label="電商平台"></div>
-        <label id="platform-picker" class="platform-picker">
-          <span>電商平台</span>
-          <select id="platform-select"></select>
-        </label>
+        <h2 id="platform-heading" class="workspace-heading">選擇報表的電商平台</h2>
+        <div id="platform-tabs" class="tabs-bar" role="tablist" aria-labelledby="platform-heading"></div>
+        <div id="platform-picker" class="platform-picker">
+          <select id="platform-select" aria-labelledby="platform-heading"></select>
+        </div>
       </div>
 
-      <div class="platform-rule-bar">
-        <span class="rule-label">處理規則</span>
-        <span id="platform-rule-text"></span>
+      <div id="password-setup-prompt" class="password-setup-prompt" hidden>
+        <p id="password-setup-message"></p>
+        <button id="setup-platform-password-btn" class="btn btn-primary" type="button" aria-controls="password-settings">設定報表密碼</button>
       </div>
 
       <!-- Dropzone -->
-      <div
-        id="dropzone"
-        class="dropzone"
-        tabindex="0"
-        role="button"
-        aria-label="拖放或選取報表檔案"
-      >
-        <input id="report-file-input" type="file" multiple hidden>
-        <div class="dropzone-icon" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-        </div>
-        <p id="dropzone-title" class="dropzone-title">拖放檔案至此，或點擊選取多個報表</p>
-        <p id="dropzone-subtitle" class="dropzone-subtitle">選取後可先確認檔案清單，處理完成後可逐份或批次下載。</p>
+      <input id="report-file-input" type="file" multiple hidden>
+      <div id="dropzone" class="dropzone">
+        <h3 id="dropzone-title" class="dropzone-title">選擇報表</h3>
+        <p id="platform-rule-text" class="dropzone-format"></p>
+        <button id="choose-reports-btn" class="btn btn-secondary" type="button" aria-describedby="platform-rule-text">選擇報表檔案</button>
+        <p class="dropzone-subtitle">可一次選多個檔案，也可以把檔案拖到這裡。</p>
       </div>
 
       <!-- Action Toolbar -->
-      <div class="toolbar">
+      <div id="report-toolbar" class="toolbar" hidden>
         <div class="toolbar-left">
-          <button id="start-batch-btn" class="btn btn-primary" type="button" disabled>
+          <button id="download-batch-btn" class="btn btn-success" type="button" hidden>
+            下載全部報表
+          </button>
+          <button id="start-batch-btn" class="btn btn-primary" type="button" hidden>
             開始處理
           </button>
           <button id="cancel-batch-btn" class="btn btn-warning" type="button" hidden>
             取消剩餘檔案
           </button>
-          <button id="download-batch-btn" class="btn btn-success" type="button" hidden>
-            批次下載
-          </button>
         </div>
         <div class="toolbar-right">
           <button id="clear-batch-btn" class="btn btn-ghost" type="button" disabled>
-            清除本批
+            清空清單
           </button>
         </div>
       </div>
@@ -285,17 +274,16 @@
           <span id="progress-label">待開始</span>
           <span id="progress-stats" class="progress-stats"></span>
         </div>
-        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-container">
+        <div id="progress-bar-container" class="progress-track" role="progressbar" aria-labelledby="progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div id="progress-bar-fill" class="progress-fill" style="width: 0%"></div>
         </div>
-        <div id="batch-summary-notice" class="batch-notice" hidden></div>
+        <div id="batch-summary-notice" class="batch-notice" role="status" hidden></div>
       </div>
 
       <!-- Queue & Results List -->
       <div id="file-list-section" class="file-list-section" hidden>
         <div class="list-header">
-          <h3>批次檔案清單 <span id="file-count-label" class="muted"></span></h3>
-          <span id="batch-context-label" class="muted"></span>
+          <h3><span id="file-list-heading">已選的檔案</span> <span id="file-count-label" class="muted"></span></h3>
         </div>
         <ul id="file-list" class="file-list" aria-live="polite"></ul>
       </div>
@@ -319,12 +307,12 @@
     <dialog id="usage-guide" class="app-dialog" aria-labelledby="usage-guide-heading">
       <h2 id="usage-guide-heading">操作說明</h2>
       <ol class="usage-steps">
-        <li>開啟「密碼本設定」，新增店家及報表密碼，或匯入 JSON、CSV 或 XLSX 密碼本。</li>
-        <li>選擇電商平台，依畫面上的處理規則拖放或選取報表。</li>
-        <li>確認檔案清單後，按「開始處理」。</li>
-        <li>完成後可逐份「下載」，或按「批次下載」下載清單中所有成功的報表。若瀏覽器詢問是否允許下載多個檔案，可在提示中允許。</li>
+        <li><strong>選平台。</strong>例如報表從蝦皮下載，就選「蝦皮」。</li>
+        <li><strong>第一次使用先設定密碼。</strong>按「設定報表密碼」，新增店家或匯入手邊的密碼本。存好後按「返回處理報表」。</li>
+        <li><strong>選檔並開始處理。</strong>按「選擇報表檔案」，從電腦的「下載」資料夾找剛下載的報表。選好後按「開始處理」。</li>
+        <li><strong>下載報表。</strong>在結果清單按「下載」，或按「下載全部報表」。如果瀏覽器詢問能否下載多個檔案，請選「允許」。</li>
       </ol>
-      <p>直接選取的無開啟密碼 <code>.xls</code> 會轉為 <code>.xlsx</code>。直接選取的 <code>.xlsx</code> 保留格式，ZIP 內的報表解壓後保留原本的 <code>.xls</code> 或 <code>.xlsx</code>。</p>
+      <p>下載的報表通常在電腦的「下載」資料夾。遇到處理失敗的檔案，請看檔名下方的原因。</p>
       <form method="dialog">
         <button class="btn btn-secondary btn-sm" autofocus>關閉</button>
       </form>

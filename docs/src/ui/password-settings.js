@@ -93,11 +93,7 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
   const platformInput = form.elements.namedItem('platform');
   const input = byId('book-file-input');
   const list = byId('password-entry-list');
-  const importButtons = [
-    [byId('import-json-btn'), '.json,application/json'],
-    [byId('import-csv-btn'), '.csv,text/csv'],
-    [byId('import-xlsx-btn'), '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
-  ];
+  const chooseBookFileBtn = byId('choose-book-file-btn');
   const clearButton = byId('clear-book-btn');
   const editButtons = new Map();
 
@@ -107,6 +103,7 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
   let activeDrawer = null; // null | 'add' | 'import'
   let activePlatformFilter = 'all';
   let searchQuery = '';
+  let returnFocus = opener;
 
   function showFeedback(feedback, type, message) {
     feedback.hidden = !message;
@@ -140,6 +137,7 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
     if (showAdd) {
       form.elements.namedItem(entryFieldNames.shop_name)?.focus({ preventScroll: true });
     }
+    if (showImport) chooseBookFileBtn.focus({ preventScroll: true });
   }
 
   function setPlatforms(select, book, current) {
@@ -415,16 +413,15 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
     for (const control of [clearButton, ...list.querySelectorAll('button')]) {
       control.disabled = locked;
     }
-    for (const [button] of importButtons) button.disabled = locked;
+    chooseBookFileBtn.disabled = locked;
   }
 
-  function open() {
+  function open(trigger = opener) {
     if (busy || isLocked()) return;
     render();
     resetEntry();
-    const hasEntries = getBookEntries(getBook()).length > 0;
-    // First-time users immediately see the import drawer; existing users see the clean directory first.
-    forceDrawer(hasEntries ? null : 'import');
+    forceDrawer(null);
+    returnFocus = trigger;
     workspace.hidden = true;
     view.hidden = false;
     opener.classList.add('is-active');
@@ -437,7 +434,12 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
     view.hidden = true;
     workspace.hidden = false;
     opener.classList.remove('is-active');
-    opener.focus();
+    let target = returnFocus;
+    if (returnFocus.closest('[hidden]')) {
+      const startButton = byId('start-batch-btn');
+      target = startButton.hidden ? byId('choose-reports-btn') : startButton;
+    }
+    target.focus();
   }
 
   async function update(errorPrefix, action, reportFeedback = notify) {
@@ -480,18 +482,15 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
     renderFilteredList(getBook());
   });
 
-  for (const [button, accept] of importButtons) {
-    button.addEventListener('click', () => {
-      input.accept = accept;
-      input.value = '';
-      input.click();
-    });
-  }
+  chooseBookFileBtn.addEventListener('click', () => {
+    input.value = '';
+    input.click();
+  });
 
-  input.addEventListener('change', () => {
+  input.addEventListener('change', async () => {
     const file = input.files[0];
     if (!file) return;
-    update('匯入失敗', async () => {
+    const saved = await update('匯入失敗', async () => {
       const name = file.name.toLowerCase();
       let book;
       if (name.endsWith('.csv')) {
@@ -513,8 +512,9 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
       await writeBook(book);
       resetEntry();
       forceDrawer(null);
-      notify('success', `已匯入 ${book.meta.totalPasswords} 組店家密碼。`);
+      notify('success', `已匯入 ${book.meta.totalPasswords} 組店家密碼。可按「返回處理報表」繼續。`);
     });
+    if (saved) closer.focus();
   });
 
   form.addEventListener('submit', (event) => {
@@ -524,7 +524,7 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
       const entries = getBookEntries(getBook());
       await writeBook(createBookFromEntries([...entries, entry], '手動設定'));
       resetEntry(entry.platform);
-      notify('success', '已儲存店家密碼。');
+      notify('success', '已儲存店家密碼。可按「返回處理報表」繼續。');
     });
   });
 
@@ -536,7 +536,7 @@ export function initPasswordSettings({ getBook, onBookChange, getActivePlatform,
       activePlatformFilter = 'all';
       await writeBook(null);
       resetEntry();
-      forceDrawer('import');
+      forceDrawer(null);
       notify('success', '已清除本機密碼本。');
     });
   });
