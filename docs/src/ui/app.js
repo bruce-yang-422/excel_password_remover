@@ -58,7 +58,7 @@ const el = {
   setupPlatformPasswordBtn: document.getElementById('setup-platform-password-btn'),
 
   dropzone: document.getElementById('dropzone'),
-  dropzoneTitle: document.getElementById('dropzone-title'),
+  reportHeading: document.getElementById('report-heading'),
   chooseReportsBtn: document.getElementById('choose-reports-btn'),
   reportFileInput: document.getElementById('report-file-input'),
 
@@ -202,7 +202,7 @@ function renderPlatformControls() {
   const spec = getPlatformSpec(state.activePlatform);
   const hasPasswords = getActivePlatformPasswordCount(spec.id) > 0;
   el.platformRuleText.textContent = spec.ruleSummary;
-  el.dropzoneTitle.textContent = `${spec.label}報表`;
+  el.reportHeading.textContent = `${spec.label}報表`;
   el.reportFileInput.accept = spec.accept;
   batchWorkspace.dataset.platform = spec.id;
   platformPicker.dataset.platform = spec.id;
@@ -220,6 +220,7 @@ function renderPlatformControls() {
   el.passwordSetupPrompt.hidden = state.bookLoading || state.batchRunning || hasPasswords;
   el.passwordSetupMessage.textContent = `請先設定「${spec.label}」密碼`;
   el.dropzone.hidden = state.batchRunning;
+  el.dropzone.classList.toggle('has-files', state.files.length > 0);
   el.chooseReportsBtn.disabled = state.bookLoading || state.batchRunning;
   const emphasizePicker = hasPasswords && state.files.length === 0;
   el.chooseReportsBtn.classList.toggle('btn-primary', emphasizePicker);
@@ -754,6 +755,8 @@ for (const [index, btn] of el.tabButtons.entries()) {
     const nextIndex = {
       ArrowRight: (index + 1) % count,
       ArrowLeft: (index + count - 1) % count,
+      ArrowDown: (index + 1) % count,
+      ArrowUp: (index + count - 1) % count,
       Home: 0,
       End: count - 1,
     }[event.key];
