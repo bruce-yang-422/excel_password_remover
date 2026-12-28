@@ -8,8 +8,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/version-v3.0.1-orange.svg" alt="Version v3.0.1">
   <img src="https://img.shields.io/badge/python-3.9%2B-green.svg" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/PWA-offline%20ready-0E8F6A.svg" alt="PWA">
-  <a href="https://excel-unlock.stack-base.com/"><img src="https://img.shields.io/badge/web-excel--unlock.stack--base.com-0E8F6A.svg" alt="網頁版"></a>
+  <img src="https://img.shields.io/badge/PWA-offline%20ready-107C41.svg" alt="PWA">
+  <a href="https://excel-unlock.stack-base.com/"><img src="https://img.shields.io/badge/web-excel--unlock.stack--base.com-107C41.svg" alt="網頁版"></a>
 </p>
 
 <p align="center">
@@ -33,23 +33,23 @@
 
 | 版本 | 適合對象 | 說明 |
 | --- | --- | --- |
-| [網頁／PWA 版](docs/README.md) | 大多數使用者 | 開網頁即可使用，可安裝成應用程式並離線執行；支援 macOS 與 Windows 的 Chrome、Edge |
+| [網頁／PWA 版](docs/README.md) | 大多數使用者 | 開網頁即可使用。首次完成快取後可離線處理。目標瀏覽器為 macOS 與 Windows 上的 Chrome 和 Edge |
 | [Python／Windows 版](python/README.md) | 需要處理 RAR 或加密 `.xls` | 原始碼、Windows 執行檔與分享壓縮包，另附 [操作說明](python/操作說明.md) |
 | [Chrome／Edge 擴充功能版](browser-extension/README.md) | 開發中 | 目前只有 [開發規格](browser-extension/ARCHITECTURE.md) 與圖示素材 |
 
 ## 支援的平台
 
-七個電商平台各自對應密碼本中的 `platform_index` 鍵值（比對時忽略大小寫）：
+下表列出網頁版接受的報表。平台對應 JSON 密碼本的 `platform_index` 鍵值，比對時忽略大小寫。
 
 | 平台 | 密碼本鍵值 | 輸入格式與規則 |
 | --- | --- | --- |
 | 蝦皮 | `Shopee` | 檔名含 `Order.all` 的 `.xlsx` |
 | 東森 | `ETMall` | 帶密碼的 `.zip`，取出內層無密碼的 `.xls`／`.xlsx` |
-| MOMO | `MOMO` | `.xlsx`、`.xls`、內含 Excel 的壓縮檔；輸出檔名保留分類碼（如 `A1102_2`、`C1105`） |
-| PChome | `PChome` | `.xlsx`、`.xls`、內含 Excel 的壓縮檔 |
-| Yahoo | `Yahoo` | `.xlsx`、`.xls`、內含 Excel 的壓縮檔 |
-| ＭＯ店＋ | `mo_store_plus` | `.xlsx`、`.xls`、內含 Excel 的壓縮檔 |
-| Coupang | `coupang` | `.xlsx`、`.xls`、內含 Excel 的壓縮檔 |
+| MOMO | `MOMO` | `.xlsx`、無開啟密碼的 `.xls` 或內含 Excel 的 `.zip`。輸出檔名保留分類碼，如 `A1102_2`、`C1105` |
+| PChome | `PChome` | `.xlsx`、無開啟密碼的 `.xls` 或內含 Excel 的 `.zip` |
+| Yahoo | `Yahoo` | `.xlsx`、無開啟密碼的 `.xls` 或內含 Excel 的 `.zip` |
+| ＭＯ店＋ | `mo_store_plus` | `.xlsx`、無開啟密碼的 `.xls` 或內含 Excel 的 `.zip` |
+| Coupang | `coupang` | `.xlsx`、無開啟密碼的 `.xls` 或內含 Excel 的 `.zip` |
 
 ## 支援的加密格式
 
@@ -86,10 +86,12 @@ flowchart LR
 
 ### 網頁／PWA 版
 
-1. 開啟 <https://excel-unlock.stack-base.com/>（想離線使用時，點頁首「安裝為應用程式」）。
-2. 選擇報表的電商平台。第一次使用時，按「設定報表密碼」，新增店家或匯入已有的 JSON、CSV 或 XLSX 密碼本。
-3. 按「選擇報表檔案」，選好報表後按「開始處理」。也可以把報表拖進選檔區。
-4. 從結果清單逐份下載，或按「下載全部報表」下載所有成功的報表。直接選取的 `.xls` 會轉成 `.xlsx`，ZIP 解壓後按包內報表的原格式下載。
+1. 開啟 <https://excel-unlock.stack-base.com/>。桌面從左側清單選擇電商平台，窄畫面則使用上方下拉選單。
+2. 若平台尚未設定店家密碼，按「設定報表密碼」，新增店家或匯入 JSON、CSV 或 XLSX 密碼本，再按「返回處理報表」。
+3. 按「選擇報表檔案」或把報表拖進選檔區。確認清單後按「開始處理」，可在工作區下方的狀態欄查看進度。
+4. 完成後從結果清單逐份下載。有多份結果時，可按「下載全部報表」。
+
+頁尾的「操作說明」可直接在網站內開啟。若要安裝為應用程式，使用頁首的安裝入口。等頁首顯示「離線可用」後即可離線處理。[網頁版操作與安裝說明](docs/README.md)
 
 ### Python／Windows 版（Release）
 
@@ -152,7 +154,7 @@ JSON 密碼本以 `platform_index` 依平台分組，鍵為報表密碼，值為
 | Python 版 | 一般報表 | `{shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.{ext}` |
 | Python 版 | MOMO 報表 | `{shop_name}_{shop_id}_{shop_account}_{momo_category}_{YYYYMMDD_HHMMSS}_{NN}.{ext}` |
 
-網頁版的報表共用批次開始時的本機日期、時分與 7 碼十六進位雜湊識別碼。MOMO 報表會在流水號前加上分類碼。網頁版直接匯入的 Excel 下載為 `.xlsx`，ZIP 內的報表保留原格式。
+網頁版的報表共用批次開始時的本機日期、時分與 7 碼十六進位雜湊識別碼。MOMO 報表會在流水號前加上分類碼。直接選取的無密碼 `.xls` 會轉成 `.xlsx`。ZIP 解壓後會逐份列出可下載的報表，保留包內的 `.xls` 或 `.xlsx` 格式。
 
 ## 專案結構
 
@@ -168,9 +170,10 @@ excel_password_remover/
 │   ├── sw.js                      # Service Worker 離線快取
 │   ├── templates/                 # 英文與繁中的 CSV／XLSX 密碼本範本
 │   └── src/
-│       ├── core/                  # 平台規則、Excel 解密、ZIP 讀寫、命名（與擴充功能共用）
+│       ├── core/                  # 平台規則、Excel 處理、ZIP 讀寫與命名
 │       ├── settings/              # 密碼本驗證、匯入與 IndexedDB 存取
 │       ├── ui/                    # 操作介面、密碼本設定頁、PWA 安裝
+│       ├── vendor/                # 離線轉換舊版 Excel 所需的 SheetJS CE
 │       └── report-worker.js       # 批次處理的 Web Worker
 ├── python/                        # Python／Windows 版
 │   ├── input/<平台>_files/        # 各平台的待處理檔案
@@ -209,7 +212,7 @@ npm run build:icons
 ..\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --distpath dist --workpath build "Excel密碼移除工具_v3.0.1.spec"
 ```
 
-架構與驗收規格請見 [網頁／PWA 版企劃書](docs/ARCHITECTURE.md) 與 [擴充功能開發規格](browser-extension/ARCHITECTURE.md)。
+架構與驗收規格請見 [網頁／PWA 架構](docs/ARCHITECTURE.md) 與 [擴充功能開發規格](browser-extension/ARCHITECTURE.md)。
 
 ## 安全提醒
 

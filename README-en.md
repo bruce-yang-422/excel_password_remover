@@ -8,8 +8,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/version-v3.0.1-orange.svg" alt="Version v3.0.1">
   <img src="https://img.shields.io/badge/python-3.9%2B-green.svg" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/PWA-offline%20ready-0E8F6A.svg" alt="PWA">
-  <a href="https://excel-unlock.stack-base.com/"><img src="https://img.shields.io/badge/web-excel--unlock.stack--base.com-0E8F6A.svg" alt="Web app"></a>
+  <img src="https://img.shields.io/badge/PWA-offline%20ready-107C41.svg" alt="PWA">
+  <a href="https://excel-unlock.stack-base.com/"><img src="https://img.shields.io/badge/web-excel--unlock.stack--base.com-107C41.svg" alt="Web app"></a>
 </p>
 
 <p align="center">
@@ -33,23 +33,23 @@ Only process files you are authorized to access.
 
 | Edition | Best for | Notes |
 | --- | --- | --- |
-| [Web / PWA](docs/README.md) | Most users | Runs in the browser; installable as an app and works offline. Targets Chrome and Edge on macOS and Windows |
+| [Web / PWA](docs/README.md) | Most users | Runs in the browser and works offline after the initial cache is ready. Targets Chrome and Edge on macOS and Windows |
 | [Python / Windows](python/README.md) | RAR archives or encrypted `.xls` files | Source code, a standalone Windows executable, and a release archive. See the [user guide (Chinese)](python/操作說明.md) |
 | [Chrome / Edge extension](browser-extension/README.md) | In development | Currently contains only the [design spec (Chinese)](browser-extension/ARCHITECTURE.md) and icon assets |
 
 ## Supported marketplaces
 
-Each of the seven marketplaces maps to a key under `platform_index` in the password book (matched case-insensitively):
+The table lists the report files accepted by the web app. The JSON password book matches marketplace keys under `platform_index` case-insensitively.
 
 | Marketplace | Password book key | Accepted input |
 | --- | --- | --- |
 | Shopee | `Shopee` | `.xlsx` files whose names contain `Order.all` |
 | ETMall | `ETMall` | Password-protected `.zip`; the unprotected `.xls`/`.xlsx` inside is extracted |
-| MOMO | `MOMO` | `.xlsx`, `.xls`, or archives containing Excel files; output names keep the category code (e.g. `A1102_2`, `C1105`) |
-| PChome | `PChome` | `.xlsx`, `.xls`, or archives containing Excel files |
-| Yahoo | `Yahoo` | `.xlsx`, `.xls`, or archives containing Excel files |
-| MO Store Plus | `mo_store_plus` | `.xlsx`, `.xls`, or archives containing Excel files |
-| Coupang | `coupang` | `.xlsx`, `.xls`, or archives containing Excel files |
+| MOMO | `MOMO` | `.xlsx`, `.xls` without an open password, or `.zip` containing Excel reports. Output names keep the category code, such as `A1102_2` or `C1105` |
+| PChome | `PChome` | `.xlsx`, `.xls` without an open password, or `.zip` containing Excel reports |
+| Yahoo | `Yahoo` | `.xlsx`, `.xls` without an open password, or `.zip` containing Excel reports |
+| MO Store Plus | `mo_store_plus` | `.xlsx`, `.xls` without an open password, or `.zip` containing Excel reports |
+| Coupang | `coupang` | `.xlsx`, `.xls` without an open password, or `.zip` containing Excel reports |
 
 ## Supported encryption
 
@@ -86,10 +86,12 @@ flowchart LR
 
 ### Web / PWA
 
-1. Open <https://excel-unlock.stack-base.com/>. To use it offline, click the install button in the header.
-2. Choose the marketplace that supplied your reports. If a password is missing, use the setup button to add a shop or import an existing JSON, CSV, or XLSX password book.
-3. Choose report files or drop them into the file area, then click the start button.
-4. Download individual reports from the results list, or download all successful reports in one batch. Standalone `.xls` files are converted to `.xlsx`. Reports extracted from a ZIP keep their original formats.
+1. Open <https://excel-unlock.stack-base.com/>. Choose a marketplace from the left sidebar on desktop or the dropdown at the top on a narrow screen.
+2. If the marketplace has no saved passwords, choose **設定報表密碼** (Set report passwords). Add a shop or import a JSON, CSV, or XLSX password book, then choose **返回處理報表** (Back to reports).
+3. Drop reports into the file area or use **選擇報表檔案** (Choose report files). Check the file list, then choose **開始處理** (Start processing). The status bar below the workspace shows progress.
+4. Download individual reports from the results list, or use **下載全部報表** (Download all reports) when there are multiple results.
+
+Use **操作說明** in the footer to open the in-page guide. To install the app, use the control in the header. Offline processing is available when the header shows **離線可用** (Available offline). [Web app guide (Chinese)](docs/README.md)
 
 ### Python / Windows (release build)
 
@@ -154,6 +156,8 @@ Blank templates are in [`docs/templates/`](docs/templates/) and can also be down
 
 Reports downloaded from the web app share the local date and time the batch started plus a 7-character hex hash (`{id}`). MOMO reports include a category code before the sequence number. ETMall filenames include `訂單明細` ("order details").
 
+The web app converts standalone `.xls` files without an open password to `.xlsx`. Reports extracted from a ZIP are listed separately for download and keep their `.xls` or `.xlsx` format.
+
 ## Project structure
 
 ```text
@@ -168,9 +172,10 @@ excel_password_remover/
 │   ├── sw.js                      # Service worker for offline caching
 │   ├── templates/                 # Password book templates (CSV/XLSX, English and Chinese)
 │   └── src/
-│       ├── core/                  # Platform rules, Excel decryption, ZIP I/O, naming (shared with the extension)
+│       ├── core/                  # Platform rules, Excel processing, ZIP I/O, naming
 │       ├── settings/              # Password book validation, import, and IndexedDB storage
 │       ├── ui/                    # App UI, password book settings, PWA install
+│       ├── vendor/                # SheetJS CE for offline legacy Excel conversion
 │       └── report-worker.js       # Web Worker that runs each batch
 ├── python/                        # Python / Windows edition
 │   ├── input/<platform>_files/    # Per-marketplace input folders
@@ -209,7 +214,7 @@ npm run build:icons
 ..\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --distpath dist --workpath build "Excel密碼移除工具_v3.0.1.spec"
 ```
 
-For architecture and acceptance criteria, see the [web / PWA design doc](docs/ARCHITECTURE.md) and the [extension spec](browser-extension/ARCHITECTURE.md) (both in Chinese).
+See the [web / PWA architecture](docs/ARCHITECTURE.md) and the [extension spec](browser-extension/ARCHITECTURE.md) for architecture and acceptance criteria (both in Chinese).
 
 ## Security
 

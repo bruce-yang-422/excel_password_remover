@@ -1,4 +1,4 @@
-# Excel 密碼移除工具｜靜態網頁與 PWA 企劃書
+# Excel 密碼移除工具｜網頁與 PWA 架構
 
 ## 程式目的
 
@@ -23,7 +23,7 @@
 
 ```mermaid
 flowchart LR
-    User["操作人員"] --> UI["平台分頁、拖放與批次進度"]
+    User["操作人員"] --> UI["平台選單、檔案清單與批次狀態"]
     UI <-->|"手動設定、匯入及載入密碼本參數"| DB["IndexedDB"]
     UI -->|"平台、File、該平台密碼設定"| Worker["Web Worker"]
     Worker <--> Core["Excel 解密與轉換、ZIP 解壓、店家比對"]
@@ -35,10 +35,10 @@ flowchart LR
 
 | 路徑 | 職責 |
 | --- | --- |
-| `docs/index.html`、`docs/src/ui/` | 平台分頁、密碼本設定、選檔、進度和下載 |
+| `docs/index.html`、`docs/src/ui/` | 響應式工作區、密碼本設定、選檔、批次與下載狀態、PWA 控制與站內說明 |
 | `docs/src/settings/` | 驗證手動設定和 JSON／CSV／XLSX，讀寫 IndexedDB |
 | `docs/templates/` | 匯入設定頁提供的英文及繁中 CSV／XLSX 範本，納入離線快取 |
-| `docs/src/core/` | 平台規則、Excel 解密、ZIP 讀寫和輸出命名，供擴充功能直接封裝復用 |
+| `docs/src/core/` | 平台規則、Excel 解密與轉檔、ZIP 讀寫和輸出命名，供擴充功能封裝使用 |
 | `docs/src/report-worker.js` | 接收一批檔案，逐檔處理並回傳進度與結果 |
 | `docs/src/vendor/sheetjs/` | 離線轉換舊版 `.xls` 的 SheetJS CE 0.20.3 模組及 Apache 2.0 授權。 [套件來源](https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz) |
 | `docs/manifest.webmanifest`、`docs/sw.js`、`docs/assets/` | 安裝資訊、共用 Logo 的發布副本、離線資源與版本更新 |
@@ -49,7 +49,7 @@ flowchart LR
 
 - 網站使用自訂網域 `excel-unlock.stack-base.com`（`docs/CNAME`），獨立於其他 GitHub Pages 專案的網域。Manifest 以 `/` 作為固定安裝識別碼，不會與同帳號其他 PWA 的識別碼衝突。頁首優先呼叫瀏覽器的 Web Install API，其次使用瀏覽器提供的安裝事件。無法從網頁觸發時，按鈕顯示 Chrome／Edge 的選單步驟。[Chrome Web Install API](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app)
 - GitHub Pages 發布位置採用 `main` 分支的 `/docs`。入口、安裝起始位置、圖示及 Worker 資源採相對路徑，讓專案網址下的子路徑也能正確載入。[GitHub Pages 發布來源](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-- Service Worker 依版本快取頁面、CSS、共用 JavaScript 模組、圖示及四份空白範本。顯示「離線可用」前，須確認必要資源都已快取。首次快取完成後，頁面就地更新離線狀態。新版本準備就緒時，在批次結束後提示重新載入，並由各分頁自行套用。[Service Worker 生命週期](https://web.dev/learn/pwa/service-workers#lifecycle)
+- Service Worker 依版本快取頁面、CSS、本機 JavaScript 模組、轉檔套件、圖示及四份空白範本。顯示「離線可用」前，會確認必要資源都已快取。首次快取完成後，頁面就地更新離線狀態。新版本準備就緒時，待批次結束後顯示「立即更新」，使用者可重新載入以套用新版。發布頁面或資源變更時，更新 `docs/sw.js` 的 `CACHE_VERSION`，並確認新資源已列入 `PRECACHE_ASSETS`。[Service Worker 生命週期](https://web.dev/learn/pwa/service-workers#lifecycle)
 - 網頁標誌使用相對路徑 `assets/logo.svg`。PWA 安裝資訊引用同目錄下的 PNG 圖示。這些檔案由共用 SVG 產生，與 `/docs` 一起發布。[共用品牌素材](../assets/README.md)
 - 網站只部署工具資源。密碼本由使用者在本機維護，報表與下載結果由當次工作頁面管理。
 
@@ -63,13 +63,18 @@ flowchart LR
 4. 成功匯入會整份取代原設定。匯入失敗會保留原設定並顯示原因。設定頁顯示最後更新、設定來源與各平台筆數。清單可依平台篩選，也可搜尋店家名稱、ID 或帳號。篩選結果依顯示順序從 `01` 編號，並以色條、底色和平台名稱區分平台。使用者也可清除整份密碼本。
 5. 新增和編輯表單都關閉自動完成。Chrome 內建的 Google 密碼管理工具可辨識登入密碼欄位，因此在 Chrome 中以圓點遮罩的一般文字欄位接收報表密碼。表單也提供第三方密碼管理器的忽略標記。[Chromium 密碼管理工具說明](https://chromium.googlesource.com/chromium/src.git/%2Bshow/refs/heads/lkgr/docs/security/faq.md#TOC-Why-does-the-Password-Manager-ignore-autocomplete-off-for-password-fields-)
 
-### 平台分頁與處理規則
+### 工作區與平台切換
 
-工作區在寬畫面以左側清單呈現七個平台，標示各平台配色、密碼筆數和目前選取的項目。窄畫面使用上方下拉選單，顯示平台名稱及密碼筆數。兩種介面共用同一個平台選擇和待處理清單，可用滑鼠或鍵盤操作。頁首可開啟密碼本設定。
+工作區以冷灰和白色區分版面，以 Excel 綠標示主要操作。視窗寬度超過 `720px` 時，左側清單顯示七個平台和各自的密碼組數，右側呈現所選平台的規則、選檔和處理結果。`720px` 以下改用上方原生下拉選單。兩種介面共用目前平台、密碼組數及待處理清單。桌面可用方向鍵及 `Home`／`End` 切換平台。
+
+- 該平台尚未有店家密碼時，右側顯示「設定報表密碼」。從這個提示進入設定頁並完成設定後，返回時焦點移到選檔或開始處理按鈕。選取檔案後，上傳區縮成一列，清單顯示檔案狀態和可採取的操作。
+- 各平台在同一分頁開啟期間各自保留待處理清單。批次開始後鎖定平台和密碼本。完成後切換平台、加入新檔案或清空清單時，釋放已完成批次的結果。若選入其他平台的檔案，依目前平台的選檔規則顯示原因。
+- 工作區下方的狀態欄顯示等待設定、已選檔案、處理進度、取消及完成結果。供輔助技術讀取的狀態欄使用 `role="status"`。頁尾獨立顯示作者、網站最後更新日期、站內「操作說明」和 GitHub 圖示。
+
+### 平台處理規則
 
 - 選「蝦皮」時，工作區顯示含 `Order.all` 的 `.xlsx` 選檔規則，批次執行蝦皮 Excel 解密。
 - 選「東森」時，工作區顯示加密 ZIP 的選檔規則，批次執行東森解壓與 Excel 改名。
-- 各平台在頁面開啟期間各自保留待處理清單。執行中的平台分頁維持鎖定，完成或取消後可切換。若拖入格式符合另一個平台的檔案，提示可切換的分頁。
 
 | 平台 | 接受的輸入 | 處理方式 | 店家命名依據 |
 | --- | --- | --- | --- |
@@ -93,15 +98,15 @@ flowchart LR
 | ＭＯ店＋ | `input/mo_store_plus_files/` | 使用 `mo_store_plus` 平台密碼，Excel 檔名有 `MO_Store_Plus` 時也可分流至此平台 |
 | Coupang | `input/coupang_files/` | 依 `coupang` 平台密碼處理，目前 Python 版比對平台名稱時忽略大小寫 |
 
-PWA 已提供七個平台分頁，店家依目前儲存的密碼本設定。RAR 與設有開啟密碼的舊版 `.xls` 超出瀏覽器版支援範圍，macOS 與 Windows 顯示相同的格式提示。
+PWA 的七個平台共用本機密碼本。處理 RAR 或設有開啟密碼的舊版 `.xls` 時，網頁版顯示格式提示，並引導使用者使用 Python／Windows 版。
 
 ### 批次與輸出
 
-1. 選平台後可拖放或選取多個檔案。畫面依該平台的規則檢查副檔名和檔頭，格式不符時指出原因。開始後固定該批的平台與密碼本設定。
+1. 選平台後可拖放或選取多個檔案。畫面依該平台的規則檢查副檔名和檔頭，格式不符時指出原因。該平台有密碼設定且至少有一個檔案通過檢查時，顯示「開始處理」。開始後固定該批的平台與密碼本設定。
 2. Worker 以單檔為單位處理，回報待處理、處理中、成功與失敗。單一失敗後繼續處理其他檔案。取消時停止後續處理，已成功的報表可下載。
-3. 一般輸出採用 `{shop_name}_{shop_id}_{shop_account}_{NN}_{YYYYMMDD}_{HHMM}_{識別碼}.{ext}`。MOMO 在流水號前加上分類碼，東森使用 `{通路}_訂單明細_{NN}_{YYYYMMDD}_{HHMM}_{識別碼}.{ext}`。以底線取代無法用於檔名的字元。同批的同名項目依流水號編號，並共用批次開始時的本機日期、時分及 7 碼十六進位識別碼。
-4. 直接選取的 `.xls` 轉成 `.xlsx`，直接選取的 `.xlsx` 保留格式。ZIP 解壓後，成功的 `.xls`／`.xlsx` 報表各自保留原格式。完成後先顯示結果清單，可單獨或批次下載。失敗項目顯示原因。
-5. 報表內容與暫存結果只保存於當次批次。清除、移除檔案或開始新批次時釋放不再使用的結果。
+3. 一般輸出採用 `{shop_name}_{shop_id}_{shop_account}_{NN}_{YYYYMMDD}_{HHMM}_{識別碼}.{ext}`。MOMO 在流水號前加上分類碼，東森使用 `{shop_name}_訂單明細_{NN}_{YYYYMMDD}_{HHMM}_{識別碼}.{ext}`。以底線取代無法用於檔名的字元。同批的同名項目依流水號編號，並共用批次開始時的本機日期、時分及 7 碼十六進位識別碼。
+4. Web Worker 以本機 SheetJS CE 模組將直接選取且沒有開啟密碼的 `.xls` 轉成 `.xlsx`。直接選取的 `.xlsx` 保留格式。ZIP 解壓後，成功的 `.xls`／`.xlsx` 報表各自保留原格式。
+5. Worker 以 `ArrayBuffer` 傳回成功的報表。主頁面以 `Blob` 和物件 URL 建立個別下載連結，並從同一份連結清單執行「下載全部報表」。失敗項目在來源檔案下列出原因。移除檔案、清除清單或開始新批次時，撤銷對應的物件 URL。
 
 ## 開發企劃
 
@@ -116,6 +121,7 @@ PWA 已提供七個平台分頁，店家依目前儲存的密碼本設定。RAR 
 
 - 完整執行 [跨平台發布矩陣](#跨平台限制與發布門檻)，在各組合確認能從頁首或瀏覽器選單安裝 PWA，並記錄實測結果。
 - 在桌面確認左側清單呈現七個平台。縮窄視窗後確認上方下拉選單仍選中同一平台，並驗證拖放提示、待處理清單及執行路線。
+- 確認選檔後上傳區縮成一列，狀態欄依序顯示等待處理、進度與可下載份數。取消處理後，已成功的報表仍可下載。確認頁尾獨立於狀態欄，站內操作說明可離線開啟。
 - 密碼本設定可手動維護或匯入 JSON／CSV／XLSX。確認 CSV 與 XLSX 的兩種語言範本都能下載、填寫及重新匯入，失敗時保留原設定。
 - 確認店家搜尋與平台篩選可同時使用，序號依篩選後的顯示順序更新，並在清單下方編輯時維持捲動位置。
 - 蝦皮加密 `.xlsx` 經處理後可直接在 Excel 開啟，工作表、公式及格式可用。
