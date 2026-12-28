@@ -290,6 +290,7 @@ function renderProgress() {
   }
 
   el.progressSection.hidden = false;
+  el.progressSection.classList.toggle('is-running', state.batchRunning);
   const cancelledFiles = state.files.filter((f) => f.status === 'cancelled').length;
   const pct = total > 0 ? Math.round(((doneCount + cancelledFiles) / total) * 100) : 0;
 
@@ -383,7 +384,7 @@ function renderFileList() {
     sizeEl.className = 'file-size';
     sizeEl.textContent = formatBytes(item.size);
 
-    info.append(badge, nameEl, sizeEl);
+    info.append(nameEl, sizeEl, badge);
 
     const actions = document.createElement('div');
     actions.className = 'file-row-actions';
@@ -419,6 +420,7 @@ function renderFileList() {
       const arrow = document.createElement('span');
       arrow.className = 'output-arrow';
       arrow.textContent = '→';
+      arrow.setAttribute('aria-hidden', 'true');
 
       const outName = document.createElement('span');
       outName.className = 'output-name';
@@ -428,7 +430,10 @@ function renderFileList() {
       shopPill.className = 'shop-pill';
       shopPill.textContent = `${out.shopName} (${out.shopId})`;
 
-      outDiv.append(arrow, outName, shopPill);
+      const outputInfo = document.createElement('div');
+      outputInfo.className = 'output-info';
+      outputInfo.append(outName, shopPill);
+      outDiv.append(arrow, outputInfo);
       const url = state.resultUrls.get(out.outputName);
       if (url) {
         const link = document.createElement('a');
