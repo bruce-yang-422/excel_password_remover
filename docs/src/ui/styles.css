@@ -1476,28 +1476,19 @@ code {
   color: #7f1d1d;
 }
 
-/* Footer */
-.app-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: 40px;
-  padding: 8px 12px;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
+/* Report Status */
 .batch-status {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
 }
 
 .batch-status .status-dot {
@@ -1508,12 +1499,20 @@ code {
 .batch-status[data-tone="attention"] .status-dot { background: var(--warning); }
 .batch-status[data-tone="success"] .status-dot { background: var(--success); }
 
-.footer-details,
+/* Footer */
+.app-footer,
 .footer-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 12px;
+}
+
+.app-footer {
+  justify-content: flex-end;
+  padding-inline: 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 .footer-meta > span {
@@ -1567,13 +1566,6 @@ code {
   }
   .password-setup-prompt button {
     min-height: 44px;
-  }
-  .batch-status {
-    flex-basis: 100%;
-  }
-  .footer-details {
-    flex: 1;
-    justify-content: space-between;
   }
 }
 
