@@ -71,7 +71,6 @@ code {
 .app-frame {
   overflow: hidden;
   border: 1px solid var(--border);
-  border-block-start: 3px solid var(--primary);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-md);
