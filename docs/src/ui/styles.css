@@ -1,13 +1,13 @@
 :root {
-  --bg: #f4f6f2;
-  --surface: #fffefa;
-  --surface-subtle: #f7faf6;
-  --surface-muted: #edf1ec;
-  --border: #dde7dc;
-  --border-strong: #bccdbf;
-  --text: #202b24;
-  --text-secondary: #364b3d;
-  --text-muted: #526858;
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --surface-subtle: #f7f8fa;
+  --surface-muted: #edf1f4;
+  --border: #dce3e9;
+  --border-strong: #bdc9d1;
+  --text: #20282c;
+  --text-secondary: #35434b;
+  --text-muted: #50626d;
   --primary: #107c41;
   --primary-hover: #0d5f34;
   --primary-soft: #e6f4eb;
@@ -88,7 +88,7 @@ code {
   flex-wrap: wrap;
   padding: 14px 20px;
   border-bottom: 1px solid var(--border);
-  background: linear-gradient(#fffefa, #f5f9f4);
+  background: var(--surface-subtle);
 }
 
 .brand {
@@ -1022,7 +1022,7 @@ code {
   min-width: 0;
   padding: 20px 12px;
   border-inline-end: 1px solid var(--border);
-  background: #eff5ef;
+  background: var(--surface-muted);
 }
 
 .platform-heading {
@@ -1115,7 +1115,7 @@ code {
 }
 
 .tab-badge.is-zero {
-  background: #e0e8e0;
+  background: #e2e7eb;
   color: var(--text-muted);
 }
 
@@ -1217,9 +1217,9 @@ code {
   min-height: 191px;
   gap: 8px;
   padding: 16px;
-  border: 1px dashed #a6c2ac;
+  border: 1px dashed var(--border-strong);
   border-radius: var(--radius-md);
-  background: #f5faf5;
+  background: var(--surface-subtle);
   text-align: center;
   cursor: pointer;
   transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
@@ -1631,7 +1631,7 @@ code {
 
 .batch-status .status-dot {
   flex-shrink: 0;
-  background: #6b8976;
+  background: #71828b;
 }
 
 .batch-status[data-tone="active"] {
