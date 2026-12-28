@@ -749,6 +749,9 @@ el.downloadBatchBtn.addEventListener('click', () => {
   for (const link of el.fileList.querySelectorAll('.output-download')) link.click();
 });
 el.clearBatchBtn.addEventListener('click', clearCurrentBatch);
+document.getElementById('open-usage-guide').addEventListener('click', () => {
+  document.getElementById('usage-guide').showModal();
+});
 
 el.installPwaBtn.addEventListener('click', async () => {
   if (el.installPwaBtn.hasAttribute('aria-disabled')) return;

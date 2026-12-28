@@ -110,7 +110,7 @@ code {
   #install-pwa-btn { display: none; }
 }
 
-.install-dialog {
+.app-dialog {
   width: min(calc(100% - 32px), 460px);
   padding: 22px;
   border: 1px solid var(--border);
@@ -120,35 +120,44 @@ code {
   box-shadow: var(--shadow-md);
 }
 
-.install-dialog::backdrop {
+.app-dialog::backdrop {
   background: rgba(19, 34, 30, 0.42);
   backdrop-filter: blur(2px);
 }
 
-.install-dialog h2 {
+.app-dialog h2 {
   margin: 0;
   font-size: 1.1rem;
 }
 
-.install-dialog p,
-.install-dialog dl {
+.app-dialog p,
+.app-dialog dl,
+.usage-steps {
   margin: 10px 0;
   font-size: 0.9rem;
 }
 
-.install-dialog dt {
+.app-dialog dt {
   font-weight: 700;
 }
 
-.install-dialog dd {
+.app-dialog dd {
   margin: 2px 0 10px;
   color: var(--text-muted);
 }
 
-.install-dialog form {
+.app-dialog form {
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+
+.usage-steps {
+  padding-inline-start: 1.4em;
+}
+
+.usage-steps li + li {
+  margin-top: 6px;
 }
 
 /* Status Pill */
@@ -1474,7 +1483,7 @@ code {
   gap: 8px 16px;
 }
 
-.footer-links a {
+.footer-links :is(a, button) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1482,8 +1491,16 @@ code {
   text-underline-offset: 3px;
 }
 
-.footer-links a:hover,
-.footer-links a:focus-visible {
+.footer-links button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.footer-links :is(a, button):is(:hover, :focus-visible) {
   color: var(--text);
 }
 
