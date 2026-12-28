@@ -55,6 +55,7 @@ function isIgnoredZipEntry(entry) {
  * @param {Set<string>} params.usedOutputNames
  * @param {Date} [params.now]
  * @param {string} [params.batchSuffix]
+ * @param {(data: Uint8Array) => Uint8Array} [params.convertXlsToXlsx] Conversion for a standalone .xls input.
  * @returns {{
  *   outputs: Array<{ sourceLabel: string, outputName: string, shop: object, data: Uint8Array, encryptionFormat: string }>,
  *   errors: Array<{ sourceLabel: string, code: string, reason: string }>,
@@ -68,6 +69,7 @@ export function processReportFile({
   usedOutputNames,
   now = new Date(),
   batchSuffix,
+  convertXlsToXlsx,
 }) {
   const validation = validateInputFile(platformId, filename, bytes.subarray(0, 8));
   if (!validation.valid) {
@@ -92,11 +94,13 @@ export function processReportFile({
 
   const platform = getPlatformSpec(platformId);
   const params = { platform, filename, bytes, passwordEntries, usedOutputNames, now, batchSuffix };
-  return getExtension(filename) === '.zip' ? processZipFile(params) : processWorkbook(params);
+  return getExtension(filename) === '.zip'
+    ? processZipFile(params)
+    : processWorkbook({ ...params, convertXlsToXlsx });
 }
 
 function processWorkbook({ platform, filename, bytes, passwordEntries, usedOutputNames, now, batchSuffix,
-  sourceLabel = filename, archiveName, archiveShop, archiveEncryption }) {
+  sourceLabel = filename, archiveName, archiveShop, archiveEncryption, convertXlsToXlsx }) {
   const shops = passwordEntries.map((e) => e.shop);
   const hintedShop = archiveShop || matchShopFromFilenames(shops, filename, archiveName);
   const orderedEntries = orderPasswordEntries(passwordEntries, hintedShop);
@@ -131,14 +135,17 @@ function processWorkbook({ platform, filename, bytes, passwordEntries, usedOutpu
     }
 
     const category = platform.id === 'momo' ? getMomoCategory(filename) : '';
-    const outputName = buildOutputFilename(shop, usedOutputNames, now, extension, category, batchSuffix);
+    const shouldConvert = extension === '.xls' && convertXlsToXlsx;
+    const data = shouldConvert ? convertXlsToXlsx(result.data) : result.data;
+    const outputExtension = shouldConvert ? '.xlsx' : extension;
+    const outputName = buildOutputFilename(shop, usedOutputNames, now, outputExtension, category, batchSuffix);
     return {
       outputs: [
         {
           sourceLabel,
           outputName,
           shop,
-          data: result.data,
+          data,
           encryptionFormat: archiveEncryption || result.encryptionFormat || 'none',
         },
       ],

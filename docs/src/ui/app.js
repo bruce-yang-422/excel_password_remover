@@ -60,7 +60,7 @@ const el = {
 
   startBatchBtn: document.getElementById('start-batch-btn'),
   cancelBatchBtn: document.getElementById('cancel-batch-btn'),
-  downloadZipBtn: document.getElementById('download-zip-btn'),
+  downloadBatchBtn: document.getElementById('download-batch-btn'),
   clearBatchBtn: document.getElementById('clear-batch-btn'),
 
   progressSection: document.getElementById('progress-section'),
@@ -93,8 +93,7 @@ const state = {
   batchId: 0,
   lockedPlatformId: null,
   files: [], // { id, file, name, size, status, preflightError, outputs, errors }
-  resultZip: null,
-  activeDownloadUrl: null,
+  resultUrls: new Map(),
   lastBatchSummary: null,
   pendingUpdateReady: false,
   updateDismissed: false,
@@ -129,11 +128,8 @@ function formatDuration(ms) {
 }
 
 function releaseResultMemory() {
-  if (state.activeDownloadUrl) {
-    URL.revokeObjectURL(state.activeDownloadUrl);
-    state.activeDownloadUrl = null;
-  }
-  state.resultZip = null;
+  for (const url of state.resultUrls.values()) URL.revokeObjectURL(url);
+  state.resultUrls.clear();
 }
 
 function getActivePlatformPasswordCount(platformId) {
@@ -221,8 +217,8 @@ function renderToolbar() {
   el.startBatchBtn.disabled = state.bookLoading || state.batchRunning || !hasFiles || !hasBookForPlatform;
   el.startBatchBtn.hidden = state.batchRunning;
   el.cancelBatchBtn.hidden = !state.batchRunning;
-  el.downloadZipBtn.disabled = state.batchRunning || !state.resultZip;
-  el.clearBatchBtn.disabled = state.batchRunning || (!hasFiles && !state.resultZip);
+  el.downloadBatchBtn.hidden = state.batchRunning || state.resultUrls.size < 2;
+  el.clearBatchBtn.disabled = state.batchRunning || !hasFiles;
   el.updateBanner.hidden = state.batchRunning || !state.pendingUpdateReady || state.updateDismissed;
 }
 
@@ -264,18 +260,17 @@ function renderProgress() {
       durationText;
 
     el.batchSummaryNotice.hidden = false;
-    const zipName = state.resultZip?.name ?? '結果 ZIP';
     if (succeededOutputs > 0 && failedEntries === 0 && cancelledFiles === 0) {
       el.batchSummaryNotice.className = 'batch-notice batch-notice--ok';
-      el.batchSummaryNotice.textContent = `全部處理成功，共 ${succeededOutputs} 份無密碼 Excel 已打包為 ${zipName}。`;
+      el.batchSummaryNotice.textContent = `全部處理成功，共 ${succeededOutputs} 份報表可下載。`;
     } else if (succeededOutputs > 0) {
       el.batchSummaryNotice.className = 'batch-notice batch-notice--warn';
       el.batchSummaryNotice.textContent =
-        `已成功輸出 ${succeededOutputs} 份報表並打包為 ${zipName}` +
-        (failedEntries > 0 ? `；另有 ${failedEntries} 項失敗未收錄。` : '；其餘檔案已取消。');
+        `共 ${succeededOutputs} 份報表可下載。` +
+        (failedEntries > 0 ? `另有 ${failedEntries} 項失敗。` : '其餘檔案已取消。');
     } else {
       el.batchSummaryNotice.className = 'batch-notice batch-notice--error';
-      el.batchSummaryNotice.textContent = '本批沒有成功解密的報表，已停用下載，請檢視下方失敗原因。';
+      el.batchSummaryNotice.textContent = '本批沒有可下載的報表，請檢視下方檔案狀態。';
     }
   }
 }
@@ -379,6 +374,16 @@ function renderFileList() {
       shopPill.textContent = `${out.shopName} (${out.shopId})`;
 
       outDiv.append(arrow, outName, shopPill);
+      const url = state.resultUrls.get(out.outputName);
+      if (url) {
+        const link = document.createElement('a');
+        link.className = 'btn btn-secondary btn-xs output-download';
+        link.href = url;
+        link.download = out.outputName;
+        link.textContent = '下載';
+        link.setAttribute('aria-label', `下載 ${out.outputName}`);
+        outDiv.appendChild(link);
+      }
       details.appendChild(outDiv);
     }
 
@@ -436,7 +441,7 @@ async function addFilesToQueue(fileList) {
   const incoming = Array.from(fileList || []);
   if (incoming.length === 0) return;
 
-  // If previous batch already finished, start fresh and free previous ZIP memory
+  // If the previous batch finished, release its results before starting a new queue.
   if (state.batchCompleted) {
     releaseResultMemory();
     state.files = [];
@@ -477,6 +482,13 @@ async function addFilesToQueue(fileList) {
 
 function removeQueuedFile(fileId) {
   if (state.batchRunning) return;
+  const item = state.files.find((file) => file.id === fileId);
+  if (!item) return;
+  for (const { outputName } of item.outputs) {
+    const url = state.resultUrls.get(outputName);
+    if (url) URL.revokeObjectURL(url);
+    state.resultUrls.delete(outputName);
+  }
   state.files = state.files.filter((f) => f.id !== fileId);
   if (state.files.length === 0) {
     releaseResultMemory();
@@ -598,8 +610,11 @@ function handleWorkerMessage(event) {
     el.cancelBatchBtn.textContent = '取消剩餘檔案';
 
     releaseResultMemory();
-    if (msg.zipBuffer && msg.zipBuffer.byteLength > 0) {
-      state.resultZip = new File([msg.zipBuffer], msg.zipName, { type: 'application/zip' });
+    for (const { name, buffer } of msg.downloads) {
+      const type = name.endsWith('.xls')
+        ? 'application/vnd.ms-excel'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      state.resultUrls.set(name, URL.createObjectURL(new Blob([buffer], { type })));
     }
 
     state.lastBatchSummary = {
@@ -612,32 +627,6 @@ function handleWorkerMessage(event) {
 
     renderAll();
   }
-}
-
-function downloadResultZip() {
-  if (!state.resultZip) return;
-  if (state.activeDownloadUrl) {
-    URL.revokeObjectURL(state.activeDownloadUrl);
-    state.activeDownloadUrl = null;
-  }
-
-  const url = URL.createObjectURL(state.resultZip);
-  state.activeDownloadUrl = url;
-
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = state.resultZip.name;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-
-  // Release temporary ObjectURL shortly after triggering browser download
-  setTimeout(() => {
-    if (state.activeDownloadUrl === url) {
-      URL.revokeObjectURL(url);
-      state.activeDownloadUrl = null;
-    }
-  }, 1500);
 }
 
 // ---------------------------------------------------------------------------
@@ -756,7 +745,9 @@ window.addEventListener('drop', (event) => event.preventDefault());
 
 el.startBatchBtn.addEventListener('click', startBatch);
 el.cancelBatchBtn.addEventListener('click', cancelBatch);
-el.downloadZipBtn.addEventListener('click', downloadResultZip);
+el.downloadBatchBtn.addEventListener('click', () => {
+  for (const link of el.fileList.querySelectorAll('.output-download')) link.click();
+});
 el.clearBatchBtn.addEventListener('click', clearCurrentBatch);
 
 el.installPwaBtn.addEventListener('click', async () => {
@@ -772,10 +763,6 @@ el.reloadAppBtn.addEventListener('click', () => pwa.applyUpdate());
 el.dismissUpdateBtn.addEventListener('click', () => {
   state.updateDismissed = true;
   renderToolbar();
-});
-
-window.addEventListener('pagehide', () => {
-  releaseResultMemory();
 });
 
 // ---------------------------------------------------------------------------

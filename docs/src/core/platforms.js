@@ -10,7 +10,7 @@ function reportPlatform(id, key, label) {
   return {
     id, key, label,
     accept: '.xlsx,.xls,.zip',
-    ruleSummary: '支援 .xlsx、無開啟密碼的 .xls，以及內含 Excel 的 .zip',
+    ruleSummary: '支援 .xlsx、無開啟密碼的 .xls 與內含 Excel 的 .zip。直接選取的 Excel 輸出 .xlsx，ZIP 內的報表解壓後保留原格式。',
     dropHint: `拖放或選取${label}的 Excel／ZIP 報表`,
   };
 }
@@ -21,7 +21,7 @@ export const PLATFORMS = {
     key: 'Shopee',
     label: '蝦皮',
     accept: '.xlsx',
-    ruleSummary: '接受檔名含 Order.all 的 .xlsx（加密或未加密皆可，未加密時依檔名或單一店家辨識）',
+    ruleSummary: '接受檔名含 Order.all 的 .xlsx，輸出 .xlsx。未加密報表依檔名或唯一店家辨識。',
     dropHint: '拖放或選取蝦皮 Order.all*.xlsx 報表',
   },
   etmall: {
@@ -29,7 +29,7 @@ export const PLATFORMS = {
     key: 'ETMall',
     label: '東森',
     accept: '.zip',
-    ruleSummary: '接受帶密碼的 .zip，自動取出內層無密碼的 .xlsx／.xls 並依店家命名',
+    ruleSummary: '接受帶密碼的 .zip，解壓後依店家命名並下載包內無密碼的 .xls／.xlsx。',
     dropHint: '拖放或選取東森加密 .zip 報表壓縮檔',
   },
   momo: reportPlatform('momo', 'MOMO', 'MOMO'),

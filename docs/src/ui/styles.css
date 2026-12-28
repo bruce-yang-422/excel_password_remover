@@ -1414,6 +1414,10 @@ code {
   word-break: break-all;
 }
 
+.output-download {
+  text-decoration: none;
+}
+
 .shop-pill {
   font-size: 0.74rem;
   background: #ffffff;
@@ -1463,29 +1467,23 @@ code {
   padding: 4px 8px;
 }
 
-.app-footer p {
-  margin: 0;
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
 }
 
-.app-footer p + p {
-  margin-top: 4px;
-}
-
-.footer-source {
+.footer-links a {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  color: inherit;
+  text-underline-offset: 3px;
 }
 
-.github-link {
-  display: inline-flex;
-  color: var(--text-muted);
-  transition: color 0.15s ease;
-}
-
-.github-link:hover,
-.github-link:focus-visible {
+.footer-links a:hover,
+.footer-links a:focus-visible {
   color: var(--text);
 }
 

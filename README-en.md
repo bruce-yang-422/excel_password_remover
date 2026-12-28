@@ -75,7 +75,7 @@ flowchart LR
     Try -->|"No match"| Fail["Mark as failed<br/>and log the reason"]
     Shop --> Name["Rename from shop details"]
     Match --> Name
-    Name --> Out["Web: results ZIP<br/>Python: output/ folder"]
+    Name --> Out["Web: report list and downloads<br/>Python: output/ folder"]
 ```
 
 - Each file is processed independently; one failure doesn't stop the rest of the batch.
@@ -89,7 +89,7 @@ flowchart LR
 1. Open <https://excel-unlock.stack-base.com/>. To use it offline, click the install button in the header.
 2. Open the password book settings from the header, then add shops manually or import `shops_master.json`, a CSV, or an XLSX file.
 3. Pick a marketplace tab, drop in or select your reports, and start the batch.
-4. Download `解密結果_{YYYYMMDD}_{HHMM}_{id}.zip`.
+4. Download individual reports from the results list, or download all successful reports in one batch. Standalone `.xls` files are converted to `.xlsx`. Reports extracted from a ZIP keep their original formats.
 
 ### Python / Windows (release build)
 
@@ -147,13 +147,12 @@ Blank templates are in [`docs/templates/`](docs/templates/) and can also be down
 
 | Edition | File | Pattern |
 | --- | --- | --- |
-| Web | Results archive | `解密結果_{YYYYMMDD}_{HHMM}_{id}.zip` |
 | Web | Standard report | `{shop_name}_{shop_id}_{shop_account}_{NN}_{YYYYMMDD}_{HHMM}_{id}.{ext}` |
 | Web | ETMall report | `{shop_name}_訂單明細_{NN}_{YYYYMMDD}_{HHMM}_{id}.{ext}` |
 | Python | Standard report | `{shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.{ext}` |
 | Python | MOMO report | `{shop_name}_{shop_id}_{shop_account}_{momo_category}_{YYYYMMDD_HHMMSS}_{NN}.{ext}` |
 
-In the web app, the archive and every report inside it share the local date and time the batch started plus a 7-character hex hash (`{id}`). MOMO reports get the category code inserted before the sequence number. `解密結果` ("decrypted results") and `訂單明細` ("order details") are literal Chinese strings in the filenames. All editions keep the original `.xls` or `.xlsx` extension.
+Reports downloaded from the web app share the local date and time the batch started plus a 7-character hex hash (`{id}`). MOMO reports include a category code before the sequence number. ETMall filenames include `訂單明細` ("order details").
 
 ## Project structure
 

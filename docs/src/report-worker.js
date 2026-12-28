@@ -3,11 +3,10 @@
  *
  * Receives a single batch for one platform together with ONLY that platform's
  * password entries, processes files sequentially, reports per-file status,
- * supports mid-batch cancellation, and packs the successful Excel outputs into
- * an unencrypted ZIP (Store mode) transferred back as an ArrayBuffer.
+ * supports mid-batch cancellation, and transfers downloadable Excel outputs.
  */
 
-import { createStoreZip, formatTimestamp, processReportFile } from './core/index.js';
+import { formatTimestamp, getExtension, processReportFile } from './core/index.js';
 import { sha256 } from './core/crypto.js';
 
 let activeBatchId = null;
@@ -29,7 +28,7 @@ async function runBatch(message) {
     .join('').slice(0, 7);
   const batchSuffix = `${batchTimestamp}_${batchHash}`;
   const usedOutputNames = new Set();
-  const packagedFiles = [];
+  const downloads = [];
 
   let succeededOutputs = 0;
   let failedEntries = 0;
@@ -63,6 +62,7 @@ async function runBatch(message) {
     try {
       const arrayBuffer = await item.file.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
+      const converter = getExtension(item.name) === '.xls' ? await import('./core/xls-to-xlsx.js') : null;
 
       const { outputs, errors } = processReportFile({
         platformId,
@@ -71,14 +71,19 @@ async function runBatch(message) {
         passwordEntries,
         usedOutputNames,
         batchSuffix,
+        convertXlsToXlsx: converter?.convertXlsToXlsx,
       });
 
       const outputSummaries = [];
       for (const out of outputs) {
-        packagedFiles.push({
+        // Transfer only the report bytes, including when data is a view of a larger buffer.
+        const { buffer, byteOffset, byteLength } = out.data;
+        const downloadBuffer = byteOffset === 0 && byteLength === buffer.byteLength
+          ? buffer
+          : buffer.slice(byteOffset, byteOffset + byteLength);
+        downloads.push({
           name: out.outputName,
-          data: out.data,
-          date: new Date(),
+          buffer: downloadBuffer,
         });
         outputSummaries.push({
           sourceLabel: out.sourceLabel,
@@ -128,20 +133,7 @@ async function runBatch(message) {
     }
   }
 
-  let zipBuffer = null;
-  if (packagedFiles.length > 0) {
-    const zipBytes = createStoreZip(packagedFiles);
-    // Copy into standalone ArrayBuffer for zero-copy transfer
-    zipBuffer = zipBytes.buffer.slice(
-      zipBytes.byteOffset,
-      zipBytes.byteOffset + zipBytes.byteLength
-    );
-  }
-  // Release worker-side references immediately
-  packagedFiles.length = 0;
-
   const durationMs = Math.round(performance.now() - startedAt);
-  const transferList = zipBuffer ? [zipBuffer] : [];
 
   self.postMessage(
     {
@@ -153,10 +145,9 @@ async function runBatch(message) {
       succeededOutputs,
       failedEntries,
       cancelledFiles,
-      zipName: zipBuffer ? `解密結果_${batchSuffix}.zip` : null,
-      zipBuffer,
+      downloads,
     },
-    transferList
+    downloads.map(({ buffer }) => buffer)
   );
 
   if (activeBatchId === batchId) {

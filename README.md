@@ -75,7 +75,7 @@ flowchart LR
     Try -->|"全部失敗"| Fail["列為失敗並記錄原因"]
     Shop --> Name["依店家資料命名"]
     Match --> Name
-    Name --> Out["網頁版：解密結果 ZIP<br/>Python 版：output/ 資料夾"]
+    Name --> Out["網頁版：報表清單與下載<br/>Python 版：output/ 資料夾"]
 ```
 
 - 每個檔案獨立處理，單檔失敗不影響其他檔案。
@@ -89,7 +89,7 @@ flowchart LR
 1. 開啟 <https://excel-unlock.stack-base.com/>（想離線使用時，點頁首「安裝為應用程式」）。
 2. 從頁首「密碼本設定」手動新增店家，或匯入 `shops_master.json`、CSV、XLSX。
 3. 選擇平台分頁，拖入或選取報表後開始處理。
-4. 下載 `解密結果_{YYYYMMDD}_{HHMM}_{識別碼}.zip`。
+4. 從結果清單逐份下載，或按「批次下載」下載所有成功的報表。直接選取的 `.xls` 會轉成 `.xlsx`，ZIP 解壓後按包內報表的原格式下載。
 
 ### Python／Windows 版（Release）
 
@@ -147,13 +147,12 @@ JSON 密碼本以 `platform_index` 依平台分組，鍵為報表密碼，值為
 
 | 版本 | 對象 | 檔名格式 |
 | --- | --- | --- |
-| 網頁版 | 結果壓縮檔 | `解密結果_{YYYYMMDD}_{HHMM}_{識別碼}.zip` |
 | 網頁版 | 一般報表 | `{shop_name}_{shop_id}_{shop_account}_{NN}_{YYYYMMDD}_{HHMM}_{識別碼}.{ext}` |
 | 網頁版 | 東森報表 | `{shop_name}_訂單明細_{NN}_{YYYYMMDD}_{HHMM}_{識別碼}.{ext}` |
 | Python 版 | 一般報表 | `{shop_name}_{shop_id}_{shop_account}_{YYYYMMDD_HHMMSS}_{NN}.{ext}` |
 | Python 版 | MOMO 報表 | `{shop_name}_{shop_id}_{shop_account}_{momo_category}_{YYYYMMDD_HHMMSS}_{NN}.{ext}` |
 
-網頁版的外層 ZIP 與包內報表共用批次開始時的本機日期、時分與 7 碼十六進位雜湊識別碼；MOMO 報表會在流水號前加上分類碼。所有版本都保留原本的 `.xls` 或 `.xlsx` 副檔名。
+網頁版的報表共用批次開始時的本機日期、時分與 7 碼十六進位雜湊識別碼。MOMO 報表會在流水號前加上分類碼。網頁版直接匯入的 Excel 下載為 `.xlsx`，ZIP 內的報表保留原格式。
 
 ## 專案結構
 
