@@ -82,6 +82,8 @@ const el = {
 
   failurePanel: document.getElementById('failure-panel'),
   failureList: document.getElementById('failure-list'),
+  batchStatus: document.getElementById('batch-status'),
+  batchStatusText: document.getElementById('batch-status-text'),
 };
 
 // ---------------------------------------------------------------------------
@@ -94,6 +96,7 @@ const state = {
   activePlatform: 'shopee',
   platformQueues: new Map(),
   batchRunning: false,
+  batchCancelling: false,
   batchCompleted: false,
   batchId: 0,
   lockedPlatformId: null,
@@ -151,6 +154,7 @@ function ensureWorker() {
   worker.addEventListener('error', (event) => {
     if (!state.batchRunning) return;
     state.batchRunning = false;
+    state.batchCancelling = false;
     state.batchCompleted = true;
     for (const item of state.files) {
       if (item.status === 'pending' || item.status === 'processing') {
@@ -214,7 +218,7 @@ function renderPlatformControls() {
   }
 
   el.passwordSetupPrompt.hidden = state.bookLoading || state.batchRunning || hasPasswords;
-  el.passwordSetupMessage.textContent = `要處理「${spec.label}」的報表，請先設定店家和報表密碼。`;
+  el.passwordSetupMessage.textContent = `請先設定「${spec.label}」密碼`;
   el.dropzone.hidden = state.batchRunning;
   el.chooseReportsBtn.disabled = state.bookLoading || state.batchRunning;
   const emphasizePicker = hasPasswords && state.files.length === 0;
@@ -234,34 +238,69 @@ function renderToolbar() {
   el.startBatchBtn.classList.toggle('btn-primary', !state.batchCompleted || downloadCount === 0);
   el.startBatchBtn.classList.toggle('btn-secondary', state.batchCompleted && downloadCount > 0);
   el.cancelBatchBtn.hidden = !state.batchRunning;
+  el.cancelBatchBtn.disabled = state.batchCancelling;
+  el.cancelBatchBtn.textContent = state.batchCancelling ? '正在取消…' : '取消剩餘檔案';
   el.downloadBatchBtn.hidden = downloadCount === 0;
   el.downloadBatchBtn.textContent = downloadCount > 1 ? `下載全部報表（${downloadCount} 份）` : '下載報表';
   el.clearBatchBtn.disabled = state.batchRunning || !hasFiles;
   el.updateBanner.hidden = state.batchRunning || !state.pendingUpdateReady || state.updateDismissed;
 }
 
+function renderBatchStatus(doneCount, failedEntries) {
+  const total = state.files.length;
+  let message = '等待選擇報表';
+  let tone = 'neutral';
+
+  if (state.bookLoading) {
+    message = '正在載入設定';
+  } else if (state.batchRunning) {
+    const action = state.batchCancelling ? '正在停止處理' : '處理中';
+    message = `${action}，已完成 ${doneCount} / ${total} 個檔案`;
+    tone = 'active';
+  } else if (state.batchCompleted) {
+    const stopped = state.lastBatchSummary?.cancelled;
+    const downloads = state.resultUrls.size;
+    const action = stopped ? '已停止處理' : '處理完成';
+    const result = downloads > 0 ? `${downloads} 份可下載` : '沒有可下載的報表';
+    message = `${action}，${result}${failedEntries ? `，${failedEntries} 項失敗` : ''}`;
+    tone = stopped || failedEntries > 0 || downloads === 0 ? 'attention' : 'success';
+  } else if (!getActivePlatformPasswordCount(state.activePlatform)) {
+    message = '等待設定報表密碼';
+  } else if (total > 0) {
+    const hasValidFile = state.files.some((file) => !file.preflightError);
+    message = hasValidFile ? `已選 ${total} 個檔案，等待開始處理` : '所選檔案無法處理';
+    tone = hasValidFile ? 'neutral' : 'attention';
+  }
+
+  el.batchStatus.dataset.tone = tone;
+  if (el.batchStatusText.textContent !== message) el.batchStatusText.textContent = message;
+}
+
 function renderProgress() {
   const total = state.files.length;
+  const doneCount = state.files.filter(
+    (f) => f.status !== 'pending' && f.status !== 'processing' && f.status !== 'cancelled'
+  ).length;
+  const failedEntries = state.files.reduce((sum, f) => sum + f.errors.length, 0);
+  renderBatchStatus(doneCount, failedEntries);
+
   if (!state.batchRunning && !state.batchCompleted) {
     el.progressSection.hidden = true;
     return;
   }
 
   el.progressSection.hidden = false;
-  const doneCount = state.files.filter(
-    (f) => f.status !== 'pending' && f.status !== 'processing'
-  ).length;
-  const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+  const cancelledFiles = state.files.filter((f) => f.status === 'cancelled').length;
+  const pct = total > 0 ? Math.round(((doneCount + cancelledFiles) / total) * 100) : 0;
 
   el.progressBarFill.style.width = `${pct}%`;
   el.progressBarContainer.setAttribute('aria-valuenow', String(pct));
 
   const succeededOutputs = state.resultUrls.size;
-  const failedEntries = state.files.reduce((sum, f) => sum + f.errors.length, 0);
-  const cancelledFiles = state.files.filter((f) => f.status === 'cancelled').length;
 
   if (state.batchRunning) {
-    el.progressLabel.textContent = `正在處理報表，已完成 ${doneCount} / ${total} 個檔案`;
+    const action = state.batchCancelling ? '正在停止處理' : '正在處理報表';
+    el.progressLabel.textContent = `${action}，已完成 ${doneCount} / ${total} 個檔案`;
     el.progressStats.textContent = '';
     el.batchSummaryNotice.hidden = true;
   } else {
@@ -550,6 +589,7 @@ function startBatch() {
   releaseResultMemory();
   state.batchId += 1;
   state.batchRunning = true;
+  state.batchCancelling = false;
   state.batchCompleted = false;
   state.lockedPlatformId = spec.id;
   state.lastBatchSummary = null;
@@ -578,9 +618,10 @@ function startBatch() {
 }
 
 function cancelBatch() {
-  if (!state.batchRunning || !worker) return;
-  el.cancelBatchBtn.disabled = true;
-  el.cancelBatchBtn.textContent = '正在取消…';
+  if (!state.batchRunning || state.batchCancelling || !worker) return;
+  state.batchCancelling = true;
+  renderToolbar();
+  renderProgress();
   worker.postMessage({
     type: 'CANCEL_BATCH',
     batchId: state.batchId,
@@ -625,9 +666,8 @@ function handleWorkerMessage(event) {
 
   if (msg.type === 'BATCH_COMPLETE') {
     state.batchRunning = false;
+    state.batchCancelling = false;
     state.batchCompleted = true;
-    el.cancelBatchBtn.disabled = false;
-    el.cancelBatchBtn.textContent = '取消剩餘檔案';
 
     releaseResultMemory();
     for (const { name, buffer } of msg.downloads) {

@@ -984,7 +984,7 @@ code {
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .platform-navigation {
@@ -1086,12 +1086,11 @@ code {
 }
 
 .password-setup-prompt {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  padding: 12px 16px;
+  gap: 8px 12px;
+  padding: 4px 10px;
   background: var(--primary-soft);
   border: 1px solid #bfe4d3;
   border-radius: var(--radius-md);
@@ -1099,10 +1098,14 @@ code {
 
 .password-setup-prompt p {
   margin: 0;
+  font-size: 0.9rem;
   font-weight: 600;
 }
 
-.password-setup-prompt button,
+.password-setup-prompt button {
+  white-space: nowrap;
+}
+
 .dropzone button,
 .toolbar .btn,
 .settings-topbar .btn,
@@ -1475,10 +1478,46 @@ code {
 
 /* Footer */
 .app-footer {
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 40px;
+  padding: 8px 12px;
   font-size: 0.8rem;
   color: var(--text-muted);
-  padding: 4px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.batch-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.batch-status .status-dot {
+  flex-shrink: 0;
+}
+
+.batch-status[data-tone="active"] .status-dot { background: var(--info); }
+.batch-status[data-tone="attention"] .status-dot { background: var(--warning); }
+.batch-status[data-tone="success"] .status-dot { background: var(--success); }
+
+.footer-details,
+.footer-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.footer-meta > span {
+  white-space: nowrap;
 }
 
 .footer-links {
@@ -1525,6 +1564,16 @@ code {
   .settings-card,
   .workspace-card {
     padding: 16px;
+  }
+  .password-setup-prompt button {
+    min-height: 44px;
+  }
+  .batch-status {
+    flex-basis: 100%;
+  }
+  .footer-details {
+    flex: 1;
+    justify-content: space-between;
   }
 }
 
